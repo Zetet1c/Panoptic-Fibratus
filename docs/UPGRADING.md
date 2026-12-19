@@ -1,0 +1,32 @@
+# Upgrade or uninstall
+
+## Upgrade
+
+Schedule a maintenance window. Endpoint forwarding may lose batches during downtime. Check the changelog and [back up first](BACKUP_RESTORE.md). Keep a copy of the deployment settings and prior Git commit.
+
+Run the following from the original checkout on its development branch. Prepend `sudo` to Docker commands where needed. Start with a clean working tree and stop if Git reports a conflict or local changes.
+
+```sh
+git status --short
+git rev-parse HEAD
+git pull --ff-only
+docker compose config --quiet
+docker compose build --pull panoptic
+docker compose up -d --wait panoptic
+docker compose ps
+curl -fsS http://127.0.0.1:8800/api/v1/health
+```
+
+Adjust the port for a custom deployment. Verify login, historical data and receipt of new events. Containers run automatic migrations at startup. Preserve the project name, `.env` and volume mapping. A renamed checkout can select a new volume and display setup unexpectedly. Stop at that point and check your project name.
+
+For rollback, stop the upgraded service, return to the prior code in a clean checkout and [restore the matching snapshot](BACKUP_RESTORE.md#restore-into-a-new-volume) under a new project name. A downgrade can encounter an incompatible schema. Keep the upgraded volume for comparison.
+
+## Uninstall
+
+Retire SIEM polling and restore backed-up local Fibratus outputs on affected Windows systems. Keep local detection enabled. Revoke credentials, take a final backup, remove the private proxy route and retire DNS and firewall entries. Remove lab CA trust from clients only after checking dependencies.
+
+```sh
+docker compose --profile demo down
+```
+
+This removes containers and the Compose network. Named volumes persist. To **permanently delete both production and demo data**, first verify backups and the project name in `docker compose config`, then intentionally use `docker compose --profile demo down --volumes --rmi local`. Keep shared Docker infrastructure intact. Remove the local checkout when no local settings or other work remain there.

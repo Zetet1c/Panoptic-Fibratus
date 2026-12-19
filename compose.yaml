@@ -1,0 +1,39 @@
+x-service: &service
+  build: .
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  panoptic:
+    <<: *service
+    ports:
+      - "127.0.0.1:${PANOPTIC_PORT:-8800}:8000"
+    volumes:
+      - panoptic-data:/data
+    environment:
+      PANOPTIC_ORIGIN: ${PANOPTIC_ORIGIN:-}
+      PANOPTIC_RETENTION_DAYS: ${PANOPTIC_RETENTION_DAYS:-90}
+      PANOPTIC_RAW_DAYS: ${PANOPTIC_RAW_DAYS:-7}
+  demo:
+    <<: *service
+    profiles: [demo]
+    ports:
+      - "127.0.0.1:${PANOPTIC_DEMO_PORT:-8801}:8000"
+    volumes:
+      - demo-data:/data
+    environment:
+      PANOPTIC_DEMO: "1"
+
+volumes:
+  panoptic-data:
+  demo-data:
