@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .core import access, audit, db, digest, now, session_user
 
 router = APIRouter(tags=["Access"])
-DB = Annotated[sqlite3.Connection, Depends(db)]
+DB = Annotated[sqlite3.Connection, Depends(db, scope="function")]
 Admin = Annotated[dict, Depends(access("", "admin"))]
 SignedIn = Annotated[dict, Depends(access(""))]
 Username = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.@-]{1,63}$")]

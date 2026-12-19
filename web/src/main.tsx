@@ -152,6 +152,9 @@ function Auth({
               required
               autoComplete="username"
               maxLength={64}
+              minLength={2}
+              pattern="[a-zA-Z0-9][a-zA-Z0-9_.@\-]{1,63}"
+              title="Start with a letter or number. Use 2–64 letters, numbers, periods, @, underscores or hyphens."
             />
           </label>
           <label>

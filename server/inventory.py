@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 
+from . import schemas
 from .auth import DB, Admin, Model, SignedIn
 from .core import access, audit, digest, now
 from .fibratus import config
@@ -39,7 +40,7 @@ def endpoint(row):
     return result
 
 
-@router.get("/endpoints")
+@router.get("/endpoints", response_model=schemas.Result[schemas.Endpoint])
 def endpoints(
     conn: DB,
     page: Paging,

@@ -346,3 +346,25 @@ def test_validation_and_security_headers(admin):
     assert "max-age=" in reply.headers["strict-transport-security"]
     assert admin.post(API + "logout", data={"form": "value"}).status_code == 415
     assert admin.get(API + "dashboard").is_success
+
+
+def test_event_size_limit_preserves_atomicity(admin):
+    source = enroll(admin)
+    oversized = event(2, extra="a" * (128 * 1024))
+    assert send(admin, source, event(), oversized).status_code == 413
+    assert admin.get(API + "alerts").json()["total"] == 0
+    assert admin.get(API + "endpoints").json()["items"][0]["health"] == "Degraded"
+
+
+def test_poll_contracts_and_authenticated_guide(admin):
+    spec = admin.get("/api/openapi.json").json()
+    for name in ["alerts", "events", "audit", "rules", "policies", "endpoints", "system"]:
+        route = spec["paths"][API + name]["get"]
+        assert {"PollingKey": []} in route["security"]
+        assert route["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+    guide = admin.get("/guide/INSTALLATION.md")
+    assert 'id="private-https"' in guide.text and "<table>" in guide.text
+    assert admin.get("/api/docs").is_success
+    admin.post(API + "logout", json={})
+    assert admin.get("/api/docs").status_code == 401
+    assert admin.get("/guide/API.md").status_code == 401

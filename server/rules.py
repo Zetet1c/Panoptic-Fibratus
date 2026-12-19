@@ -13,10 +13,11 @@ import yaml
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import schemas
 from .core import access, audit, db, now
 
 router = APIRouter(tags=["Detection engineering"])
-DB = Annotated[sqlite3.Connection, Depends(db)]
+DB = Annotated[sqlite3.Connection, Depends(db, scope="function")]
 ReadRules = Annotated[dict, Depends(access("rules"))]
 ReadPolicies = Annotated[dict, Depends(access("policies"))]
 WriteRules = Annotated[dict, Depends(access("rules", "admin", "engineer"))]
@@ -261,12 +262,12 @@ def catalog(conn, kind):
     return {"items": result, "total": len(result), "next_cursor": None}
 
 
-@router.get("/rules")
+@router.get("/rules", response_model=schemas.Result[schemas.Rule])
 def get_rules(conn: DB, user: ReadRules):
     return catalog(conn, "rules")
 
 
-@router.get("/policies")
+@router.get("/policies", response_model=schemas.Result[schemas.Policy])
 def get_policies(conn: DB, user: ReadPolicies):
     return catalog(conn, "policies")
 

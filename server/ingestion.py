@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .auth import DB
 from .core import digest, now
 from .fibratus import normalize
+from .schemas import IngestResult
 
 router = APIRouter(tags=["Ingestion"])
 MAX_BATCH = 8 * 1024 * 1024
@@ -60,6 +61,7 @@ def failure(conn, eid, code, message):
 
 @router.post(
     "/ingest",
+    response_model=IngestResult,
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -106,10 +108,15 @@ def ingest(request: Request, conn: DB, data: Annotated[bytes, Depends(batch_body
         stamp = now()
         alerts = any(e["category"] == "alert" for e in events)
         raw = any(e["category"] != "alert" for e in events)
+        records = []
         for e in events:
             original = json.dumps(
                 e["raw"], sort_keys=True, separators=(",", ":"), ensure_ascii=False
             )
+            if len(original.encode()) > 128 * 1024:
+                failure(conn, eid, 413, "Single event exceeds 128 KiB")
+            records.append((e, original))
+        for e, original in records:
             values = {
                 **e,
                 "raw": original,

@@ -11,7 +11,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from markdown_it import MarkdownIt
-from swagger_ui_bundle import swagger_ui_path
 
 from . import auth, dashboard, ingestion, inventory, records, rules
 from .auth import SignedIn
@@ -125,7 +124,17 @@ def guide(name: str, user: SignedIn):
     path = ROOT / "docs" / (name + ".md")
     if not path.is_file():
         raise HTTPException(404)
-    body = MarkdownIt("commonmark", {"html": False}).enable("table").render(path.read_text())
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    tokens = md.parse(path.read_text())
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            slug = re.sub("[^a-z0-9 -]", "", tokens[i + 1].content.lower()).replace(" ", "-")
+            token.attrSet("id", slug)
+    body = md.renderer.render(tokens, md.options, {})
+    body = body.replace(
+        'href="../',
+        'href="https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/',
+    )
     return HTMLResponse(f"""<!doctype html><meta charset=utf-8>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{name} · Panoptic</title>
@@ -137,7 +146,7 @@ def guide(name: str, user: SignedIn):
 
 @app.get("/api/docs", include_in_schema=False)
 def docs(user: SignedIn):
-    return HTMLResponse("""<!doctype html><title>Panoptic API</title>
+    return HTMLResponse("""<!doctype html><title>Panoptic API</title><link rel=icon href="/panoptic.svg">
     <link rel="stylesheet" href="/api/assets/swagger-ui.css"><div id="api"></div>
     <script src="/api/assets/swagger-ui-bundle.js"></script><script src="/api/init.js"></script>""")
 
@@ -152,6 +161,5 @@ def init_docs():
     )
 
 
-app.mount("/api/assets", StaticFiles(directory=swagger_ui_path))
 if (ROOT / "web/dist/index.html").is_file():
     app.mount("/", StaticFiles(directory=ROOT / "web/dist", html=True))

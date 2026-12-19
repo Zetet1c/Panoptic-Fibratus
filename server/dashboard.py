@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from . import schemas
 from .auth import DB, SignedIn
 from .core import VERSION, access, now
 from .inventory import inventory
@@ -11,13 +12,13 @@ from .records import EVENTS, event, utc
 router = APIRouter(tags=["Overview"])
 
 
-@router.get("/health")
+@router.get("/health", response_model=schemas.Health)
 def health(conn: DB):
     conn.execute("select id from users limit 1")
     return {"status": "ok", "version": VERSION}
 
 
-@router.get("/system")
+@router.get("/system", response_model=schemas.System)
 def system(request: Request, conn: DB, user: Annotated[dict, Depends(access("health"))]):
     if user["role"] not in ("admin", "siem"):
         raise HTTPException(403, "Administrator access required")

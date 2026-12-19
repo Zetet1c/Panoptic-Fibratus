@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 
+from . import schemas
 from .auth import DB, Model, SignedIn
 from .core import access, audit, now
 
@@ -130,7 +131,7 @@ def records(conn, page, filters, alerts):
     )
 
 
-@router.get("/alerts")
+@router.get("/alerts", response_model=schemas.Result[schemas.Event])
 def alerts(
     conn: DB,
     page: Paging,
@@ -140,7 +141,7 @@ def alerts(
     return records(conn, page, filters, True)
 
 
-@router.get("/events")
+@router.get("/events", response_model=schemas.Result[schemas.Event])
 def events(
     conn: DB,
     page: Paging,
@@ -232,7 +233,7 @@ def comment(eid: int, body: Note, conn: DB, user: Analyst):
     return {"id": cid}
 
 
-@router.get("/audit")
+@router.get("/audit", response_model=schemas.Result[schemas.Audit])
 def audit_list(conn: DB, page: Paging, user: Annotated[dict, Depends(access("audit"))]):
     if user["role"] not in ("siem", "admin"):
         raise HTTPException(403, "Administrator access required")

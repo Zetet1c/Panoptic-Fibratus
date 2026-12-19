@@ -52,7 +52,22 @@ Create a data stream in Kibana Dev Tools using an existing compatible logs data 
 PUT _data_stream/logs-panoptic.alerts-default
 ```
 
-Create an Elasticsearch API key with `create_doc` on this stream. Use its **encoded** value. From the repository root on the collector, run in Bash. Adjust the origins and use a trusted CA bundle, for example `export SSL_CERT_FILE=/etc/panoptic/combined-ca.pem` with the issuers of both services. The script refuses redirects and HTTP.
+Create an Elasticsearch API key with `create_doc` and `auto_configure` on the exact stream. Dynamic field mappings require the second privilege. If your administrators preinstall all required mappings, test whether you can omit it. A create-only key on a new default stream may return a per-item 403. Use its **encoded** value. For a dedicated alerts collector, a security administrator can create a time-limited key from Kibana Dev Tools. Store the result securely and rotate before expiry.
+
+```http
+POST /_security/api_key
+{
+  "name": "panoptic-alerts",
+  "expiration": "30d",
+  "role_descriptors": {
+    "writer": {
+      "indices": [{"names":["logs-panoptic.alerts-default"],"privileges":["create_doc","auto_configure"]}]
+    }
+  }
+}
+```
+
+From the repository root on the collector, run in Bash. Adjust the origins and use a trusted CA bundle, for example `export SSL_CERT_FILE=/etc/panoptic/combined-ca.pem` with the issuers of both services. The script refuses redirects and HTTP.
 
 ```bash
 umask 077
@@ -101,4 +116,4 @@ External alerts appear as log documents. To create Elastic Security alerts, conf
 
 ## Verification boundary
 
-The CEL example was exercised against synthetic responses in Filebeat 9.2.3. The Python tests simulate Bulk API responses and cover partial failure, replay and duplicate IDs. Verify Fleet deployment, API key privileges, ingest pipeline behavior, mappings, stream rollover and search results against your own stack. Key use in Panoptic confirms an API read only.
+The CEL example was exercised against synthetic responses in Filebeat 9.2.3. A disposable Elasticsearch 8.17.3 node accepted 51 synthetic detections over verified HTTPS from the Python collector in two pages. Replaying from zero against the same backing index left 51 documents. The pipeline was installed and simulated with a test document. Unit tests also cover partial failures. Verify Fleet deployment, API key privileges, ingest pipeline behavior, mappings, stream rollover and search results against your own stack. Key use in Panoptic confirms an API read only.

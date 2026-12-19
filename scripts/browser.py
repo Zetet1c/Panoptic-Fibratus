@@ -174,6 +174,9 @@ def exercise(page, url, data):
     click(POLICY)
     expect(dialog.get_by_label("Description")).to_have_value("Second revision")
     expect(dialog.get_by_role("checkbox")).to_be_checked()
+    page.goto(url + "/api/docs")
+    expect(page.locator(".opblock-summary-path").first).to_be_visible(timeout=12000)
+    expect(page.get_by_text("/api/v1/alerts", exact=True).first).to_be_visible()
     assert not errors, f"Uncaught browser errors: {len(errors)}"
     print("Rule validation, rule and policy publication and revision passed.")
 

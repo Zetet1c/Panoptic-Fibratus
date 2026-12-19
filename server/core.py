@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import Lock
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.security import APIKeyCookie, HTTPBearer
 
 VERSION = "0.1.0"
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,10 +170,21 @@ def session_user(request, conn):
     return dict(row) if row else None
 
 
+session_auth = APIKeyCookie(name="panoptic", scheme_name="ConsoleSession", auto_error=False)
+poll_auth = HTTPBearer(
+    auto_error=False, scheme_name="PollingKey", description="Read-only Panoptic API key"
+)
+
+
 def access(scope, *roles):
     """Only explicitly scoped read routes permit SIEM access."""
 
-    def authorize(request: Request, conn: sqlite3.Connection = Depends(db)):
+    def authorize(
+        request: Request,
+        conn: sqlite3.Connection = Depends(db, scope="function"),
+        _identity=Depends(poll_auth if scope and not roles else session_auth),
+        _session=Depends(session_auth),
+    ):
         auth = request.headers.get("authorization")
         if auth:
             if request.app.state.demo or not auth.startswith("Bearer "):
@@ -191,6 +203,7 @@ def access(scope, *roles):
                 raise HTTPException(403, "Insufficient scope")
             request.app.state.limiter.check(("poll", key["id"]), 120)
             conn.execute("update keys set last_used=? where id=?", (now(), key["id"]))
+            conn.commit()  # Release the writer before scanning a large dataset.
             return {"role": "siem", "username": "key:" + key["name"]}
         user = session_user(request, conn)
         if not user:
