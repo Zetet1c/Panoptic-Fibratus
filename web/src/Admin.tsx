@@ -653,6 +653,8 @@ const docs: Record<string, string> = {
   ENDPOINT_ONBOARDING: "Endpoint onboarding",
   DETECTION_RULES: "Detection rules",
   POLICIES: "Policies",
+  DEPLOYMENTS: "Managed deployments",
+  LIVE_INVESTIGATION: "Live activity and handoff",
   SENSOR_HEALTH: "Sensor health",
   API: "REST API",
   ELASTIC_INTEGRATION: "Elastic Security",

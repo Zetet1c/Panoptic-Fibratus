@@ -658,8 +658,8 @@ function GroupForm({
       />
       <p className="inv-help">
         Only published policies are available. The group default applies to
-        endpoints without a policy override. Deploy rule files manually on
-        Windows.
+        endpoints without a policy override. Managed endpoints following the
+        latest revision pick up changes automatically.
       </p>
       {warning}
       <div className="actions">
@@ -784,7 +784,7 @@ function Inventory(props: Props) {
         title={sensors ? "Sensor health" : "All endpoints"}
         subtitle={
           sensors
-            ? "Traffic and ingest failures are observable. Sensor uptime and rule loading remain unverified."
+            ? "This view tracks event traffic. Open Deployments for native heartbeats and reported policies."
             : "Manage Windows hosts, collection modes and desired policy assignments."
         }
       >
@@ -807,6 +807,9 @@ function Inventory(props: Props) {
           <Download size={16} />
           Export page
         </button>
+        {sensors && (
+          <button onClick={() => go("deployments")}>Deployments</button>
+        )}
         {admin && !sensors && (
           <button className="primary" onClick={() => change({ action: "add" })}>
             <Plus size={16} />
@@ -1160,8 +1163,8 @@ function Onboard({ parent, groups, policies, endpoint }: OnboardProps) {
             />
           </div>
           <p className="inv-help">
-            Policies describe desired state only. Download published rules from
-            Detection policies and deploy manually.
+            Stock sensors require manual deployment. For the optional native
+            build, enable synchronization in Deployments after enrollment.
           </p>
           <label>
             Collection mode
@@ -1239,7 +1242,14 @@ function EndpointDetails({
           "IP address": e.ip,
           OS: e.os,
           Fibratus: e.version,
-          "Loaded rules": "Unverified",
+          "Managed policy": (
+            <button
+              className="inv-link"
+              onClick={() => go("deployments", { id: endpoint })}
+            >
+              Deployment status ↗
+            </button>
+          ),
         }}
       />
       <div className="row">
@@ -1247,6 +1257,7 @@ function EndpointDetails({
           <GitBranch size={16} />
           Investigate
         </button>
+        <button onClick={() => go("live", { endpoint })}>Live activity</button>
         <button onClick={() => go("alerts", { endpoint })}>
           {e.alerts} detections
         </button>
@@ -2078,6 +2089,7 @@ function RecordDetails({
           <GitBranch size={15} />
           Process tree
         </button>
+        <button onClick={() => go("live", { endpoint })}>Live activity</button>
         <button onClick={() => go("alerts", { endpoint })}>
           Host detections
         </button>

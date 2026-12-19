@@ -442,12 +442,20 @@ function Editor({
                   )}
                 </div>
                 <div className="muted small">
-                  Publishing pins these versions for manual export. Deployment
-                  and sensor load remain unverified. Configure forwarding
-                  separately during endpoint enrollment.
+                  Publishing updates eligible endpoints set to follow this
+                  policy on their next check-in. Pinned endpoints stay on their
+                  selected version. Stock Fibratus requires manual export.
                 </div>
                 {item?.published_version && (
                   <div className="row">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        go("deployments", { policy: String(item.id) })
+                      }
+                    >
+                      View deployments
+                    </button>
                     Group assignments
                     {catalog.groups
                       .filter((g) => g.policy_id === item.id)
@@ -499,7 +507,7 @@ function Editor({
 }
 
 export default function Rules(props: PageProps) {
-  const { page, params, user } = props;
+  const { page, params, user, go } = props;
   const [q, setQ] = useState(params.get("q") || "");
   const [severity, setSeverity] = useState(""),
     [state, setState] = useState("");
@@ -551,9 +559,12 @@ export default function Rules(props: PageProps) {
         subtitle={
           isRule
             ? "Author and review alert-only Fibratus rules."
-            : "Manage versioned rule collections for manual deployment."
+            : "Publish rule collections for managed deployments or manual export."
         }
       >
+        {!isRule && (
+          <button onClick={() => go("deployments")}>Deployments</button>
+        )}
         {write && (
           <button className="primary" onClick={() => setEdit(0)}>
             <Plus />

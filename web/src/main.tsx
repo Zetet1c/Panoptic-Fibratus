@@ -10,6 +10,8 @@ import {
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
+  Radio,
+  CloudUpload,
   Monitor,
   FolderTree,
   Activity,
@@ -42,6 +44,8 @@ import "./theme.css";
 import { api, Modal, Loading, roles, type User, type PageProps } from "./ui";
 import { Admin, Password } from "./Admin";
 
+const Live = lazy(() => import("./Live"));
+const Deployments = lazy(() => import("./Deployments"));
 const Dashboard = lazy(() => import("./Dashboard"));
 const Investigation = lazy(() => import("./Investigation"));
 const Rules = lazy(() => import("./Rules"));
@@ -54,6 +58,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     [
       ["endpoints", "All endpoints", Monitor],
       ["groups", "Host groups", FolderTree],
+      ["deployments", "Deployments", CloudUpload],
       ["sensors", "Sensor health", Activity],
     ],
   ],
@@ -69,6 +74,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
   [
     "Investigation",
     [
+      ["live", "Live activity", Radio],
       ["events", "Event explorer", Search],
       ["workspace", "Workspace", NotebookText],
     ],
@@ -267,20 +273,24 @@ function Console({
   }, [title]);
   const props = { page, params: new URLSearchParams(query), user, demo, go };
   const Page =
-    page === "dashboard"
-      ? Dashboard
-      : [
-            "endpoints",
-            "groups",
-            "sensors",
-            "alerts",
-            "events",
-            "workspace",
-          ].includes(page)
-        ? Investigation
-        : ["rules", "policies", "coverage"].includes(page)
-          ? Rules
-          : Admin;
+    page === "live"
+      ? Live
+      : page === "deployments"
+        ? Deployments
+        : page === "dashboard"
+          ? Dashboard
+          : [
+                "endpoints",
+                "groups",
+                "sensors",
+                "alerts",
+                "events",
+                "workspace",
+              ].includes(page)
+            ? Investigation
+            : ["rules", "policies", "coverage"].includes(page)
+              ? Rules
+              : Admin;
   const initials = user.username.slice(0, 2).toUpperCase();
   function account() {
     setError("");

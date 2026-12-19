@@ -5,8 +5,8 @@ export default defineConfig({
   build: { license: { fileName: "third-party-licenses.txt" } },
   server: {
     proxy: {
-      "/guide": "http://127.0.0.1:8000",
-      "/api": "http://127.0.0.1:8000",
+      "/guide": { target: "http://127.0.0.1:8000", changeOrigin: false },
+      "/api": { target: "http://127.0.0.1:8000", changeOrigin: false },
     },
   },
 });

@@ -152,6 +152,11 @@ def exercise(page, url, data):
     click("Close")
     print("Enrollment, generated configuration, batch ingestion, feed, search and triage passed.")
 
+    nav("Live activity")
+    click(RULE)
+    expect(dialog).to_contain_text("notepad.exe")
+    expect(dialog.get_by_role("button", name="Inspect evidence")).to_be_visible()
+    click("Close")
     nav("Detection rules")
     click("New rule")
     click("Validate")
@@ -174,6 +179,28 @@ def exercise(page, url, data):
     click(POLICY)
     expect(dialog.get_by_label("Description")).to_have_value("Second revision")
     expect(dialog.get_by_role("checkbox")).to_be_checked()
+    click("Close")
+    assert page.request.patch(url + "/api/v1/endpoints", data={"ids": [1], "policy_id": 1}).ok
+    nav("Deployments")
+    table = page.get_by_role("table")
+    expect(table).to_contain_text(POLICY)
+    for action, submit in [
+        ("latest", "Follow latest"),
+        ("pin", "Pin revision"),
+        ("clear", "Request clear"),
+    ]:
+        page.get_by_label("Select " + HOST, exact=True).check()
+        click("Configure delivery")
+        dialog.get_by_label("Delivery preference").select_option(action)
+        if action == "pin":
+            dialog.get_by_role("combobox", name="Published revision", exact=True).select_option("1")
+        click(submit)
+        expect(dialog).not_to_be_visible()
+        expect(table).to_contain_text("pending", ignore_case=True)
+        expect(table).to_contain_text(
+            {"latest": "Follow latest", "pin": "Pinned", "clear": "Delivery disabled"}[action]
+        )
+    print("Live record review, follow, pin and clear requests passed.")
     page.goto(url + "/api/docs")
     expect(page.locator(".opblock-summary-path").first).to_be_visible(timeout=12000)
     expect(page.get_by_text("/api/v1/alerts", exact=True).first).to_be_visible()
