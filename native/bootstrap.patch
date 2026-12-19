@@ -1,0 +1,56 @@
+--- a/internal/bootstrap/bootstrap.go
++++ b/internal/bootstrap/bootstrap.go
+@@ -17,4 +17,5 @@
+  */
+ 
++// Modified for Panoptic. Add an optional managed rule listener after local rules.
+ package bootstrap
+ 
+@@ -25,4 +26,5 @@
+ 
+ 	"github.com/rabbitstack/fibratus/internal/evasion"
++	"github.com/rabbitstack/fibratus/internal/panoptic"
+ 	"github.com/rabbitstack/fibratus/pkg/aggregator"
+ 	"github.com/rabbitstack/fibratus/pkg/alertsender"
+@@ -66,4 +68,5 @@
+ 	reader     cap.Reader
+ 	signals    chan struct{}
++	stopSync   func()
+ }
+ 
+@@ -211,4 +214,5 @@
+ 	// The aggregator will grab the events from the queue, assemble them
+ 	// into batches and hand over to output sinks.
++	var managed *panoptic.Listener
+ 	if cfg.IsFilamentSet() {
+ 		f.filament, err = filament.New(cfg.Filament.Name, f.psnap, f.hsnap, cfg)
+@@ -248,4 +252,8 @@
+ 		if f.engine != nil {
+ 			f.evs.RegisterEventListener(f.engine)
++			managed = panoptic.New(cfg)
++			if managed != nil {
++				f.evs.RegisterEventListener(managed)
++			}
+ 		}
+ 		// register YARA scanner
+@@ -275,5 +283,11 @@
+ 	}
+ 	// start the HTTP server
+-	return api.StartServer(cfg)
++	if err := api.StartServer(cfg); err != nil {
++		return err
++	}
++	if managed != nil {
++		f.stopSync = managed.Start()
++	}
++	return nil
+ }
+ 
+@@ -379,4 +393,7 @@
+ // Shutdown is responsible for tearing down everything gracefully.
+ func (f *App) Shutdown() error {
++	if f.stopSync != nil {
++		f.stopSync()
++	}
+ 	errs := make([]error, 0)
+ 	if f.symbolizer != nil {
