@@ -1,0 +1,33 @@
+get(state.url + "?limit=50&cursor=" +
+    (has(state.cursor) && has(state.cursor.after) ? string(int(state.cursor.after)) : "0")
+).as(resp,
+    resp.StatusCode == 200 ?
+        resp.Body.decode_json().as(page, state.with({
+            "events": page.items.map(row, {
+                "event": {
+                    "id": state.url + "/" + string(int(row.id)),
+                    "kind": "alert",
+                    "dataset": "panoptic.alerts",
+                    "created": row.received
+                },
+                "rule": {"name": row.name},
+                "host": {"name": row.hostname, "id": string(int(row.endpoint_id))},
+                "user": {"name": row.username},
+                "process": {
+                    "name": row.process, "pid": row.pid,
+                    "parent": {"name": row.parent, "pid": row.ppid}
+                },
+                "log": {"level": row.severity},
+                "panoptic": {
+                    "timestamp": row.timestamp, "status": row.status, "tactic": row.tactic, "technique": row.technique
+                }
+            }),
+            "cursor": {"after": page.next_cursor},
+            "want_more": size(page.items) == 50
+        }))
+    :
+        state.with({
+            "events": {"error": {"message": "Panoptic HTTP " + string(resp.StatusCode)}},
+            "want_more": false
+        })
+)
