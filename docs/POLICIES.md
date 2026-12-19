@@ -6,10 +6,10 @@ A policy is a named collection of exact published rule revisions. An administrat
 
 1. [Publish a rule](DETECTION_RULES.md), then open **Detection policies → New policy**. Supply a unique name and a description. Check the desired rules. Draft policies may be empty. Published policies require 1–256 published rules.
 2. Publish the collection. The assigned rule versions are now pinned. Later rule changes require an explicit policy edit and **Update to v…**. Publishing a new draft leaves the previous publication available.
-3. In **Host groups**, assign a published policy to a group. A specific policy assigned to an endpoint takes precedence. This records desired state. It does not contact the endpoint.
-4. Select the published ZIP on the policies page. The signed-in console downloads one local YAML file per UUID, including any explicitly disabled rules. A scoped polling key cannot download a ZIP.
+3. In **Host groups**, assign a published policy to a group. A specific policy assigned to an endpoint takes precedence. Check [Deployments](DEPLOYMENTS.md) before changing an assignment. A managed host following the latest revision retrieves the new target on its next poll.
+4. For stock Fibratus, select the published ZIP on the policies page. The signed-in console downloads one local YAML file per UUID, including any explicitly disabled rules. A scoped polling key cannot download a ZIP.
 
-The history selector shows prior revisions with author and time. Select a past revision to compare and restore it as a new publication. Re-export and deploy to apply the change. Restoring a rule alone leaves existing policy pins intact.
+The history selector shows prior revisions with author and time. Select a past revision to compare and restore it as a new publication. Re-export and deploy for stock installations. Managed followers retrieve eligible publications automatically. Restoring a rule alone leaves existing policy pins intact.
 
 ## Apply manually on Windows 11
 
@@ -72,4 +72,4 @@ Restart-Service -Name Fibratus -ErrorAction Stop
 
 ## Why local files
 
-The [native loader](https://github.com/rabbitstack/fibratus/blob/v3.1.1/pkg/config/filters.go) accepts individual rule URLs using a plain HTTP client with no configurable request headers in this path. A failed fetch can interrupt loading. Local, reviewed files keep detection independent of Panoptic availability and avoid public rule hosting. The console has no load acknowledgment or remote restart channel. Export history records downloads only.
+The [native loader](https://github.com/rabbitstack/fibratus/blob/v3.1.1/pkg/config/filters.go) accepts individual rule URLs using a plain HTTP client with no configurable request headers in this path. A failed fetch can interrupt loading. Local, reviewed files keep detection independent of Panoptic availability and avoid public rule hosting. Export history records downloads only. The [optional build](DEPLOYMENTS.md) reports its separate managed set. Local files stay under local control.

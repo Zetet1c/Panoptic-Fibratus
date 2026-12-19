@@ -20,7 +20,8 @@ Paste the one-time token into the setup form. Create an administrator with a uni
 1. Set up [private HTTPS](INSTALLATION.md#private-https) on the VM before connecting Windows.
 2. Use [endpoint onboarding](ENDPOINT_ONBOARDING.md). Start in detection mode. Raw forwarding disables the local Fibratus rule engine.
 3. Check the endpoint's last receipt and inspect the [sensor health criteria](SENSOR_HEALTH.md). A quiet endpoint can remain unverified.
-4. Create a scoped API key for a [read-only SIEM integration](ELASTIC_INTEGRATION.md).
+4. Explore [live activity](LIVE_INVESTIGATION.md). Use the [deployments guide](DEPLOYMENTS.md) for optional process-rule delivery in a Windows lab.
+5. Create a scoped API key for a [read-only SIEM integration](ELASTIC_INTEGRATION.md).
 
 ## Try synthetic data
 

@@ -7,4 +7,7 @@
 - Added alert-only YAML revisions, pinned policies, manual export and an Enterprise ATT&CK 16.1 matrix.
 - Added an isolated synthetic demo, a browser console, REST documentation, Elastic and Splunk collectors, operator guides and automated verification.
 
+- Added opt-in HTTPS delivery of additive process detections in a custom Fibratus 3.1.1 lab build. Added schema version 2, per-host history, pins, rollback, clear requests and management heartbeats. Stock installations continue to use manual deployment.
+- Added a live view of accepted telemetry and an audited, operator-led review handoff to Kibana or Microsoft Defender.
+
 This entry records development work. No binary, image or release was published.

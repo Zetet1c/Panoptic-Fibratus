@@ -4,6 +4,8 @@
 
 Schedule a maintenance window. Endpoint forwarding may lose batches during downtime. Check the changelog and [back up first](BACKUP_RESTORE.md). Keep a copy of the deployment settings and prior Git commit.
 
+Version 2 of the database schema adds deployment tracking. Existing hosts start with manual delivery. An older server requires a pre-upgrade snapshot. Before reverting a managed installation, [clear managed rules](DEPLOYMENTS.md#recover-or-turn-off-delivery) and verify reports. A restored database can change targets on the next poll.
+
 Run the following from the original checkout on its development branch. Prepend `sudo` to Docker commands where needed. Start with a clean working tree and stop if Git reports a conflict or local changes.
 
 ```sh

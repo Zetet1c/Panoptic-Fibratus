@@ -74,6 +74,8 @@ Use this HTTPS URL for subsequent logins. The origin enables secure browser cook
 
 ### Example for a private lab
 
+The sensor matcher includes the optional [managed rule](DEPLOYMENTS.md) path. Remove `/api/v1/sensor/sync` from the matcher when using stock sensors only.
+
 This example assumes a dedicated VM on `192.168.50.10`, approved sensors on `192.168.50.0/24` and administrators and SIEMs on `192.168.60.0/24`. Change these addresses to match your network. Restrict unneeded inbound ports, including 80, before installing Caddy. The example replaces Caddy's packaged default site on a new host.
 
 ```sh
@@ -88,7 +90,7 @@ panoptic.home.arpa {
     @sensor {
         remote_ip 192.168.50.0/24
         method POST
-        path /api/v1/ingest
+        path /api/v1/ingest /api/v1/sensor/sync
     }
     handle @sensor {
         reverse_proxy 127.0.0.1:8800

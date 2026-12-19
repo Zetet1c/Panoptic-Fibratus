@@ -10,4 +10,13 @@ The first milestone is a self-hosted defensive console for Fibratus. Keep Window
 - [x] Review the rendered console, exercise the API and database, run container checks, and record results and limitations.
 - [ ] Validate live Windows 11 service behavior, Elastic Fleet and Splunk HEC on independent deployments.
 
+## Managed policy and investigation follow-up
+
+- [x] Keep the stock export workflow and add a pinned, opt-in build inside Fibratus for alert-only process rules.
+- [x] Resolve published assignments, stage and validate updates, retain a local cache and distinguish offers from sensor reports.
+- [x] Provide per-endpoint rollout, pinning, rollback, clearing, history and heartbeat visibility.
+- [x] Follow incoming activity and prepare audited analyst references for existing external tools.
+- [x] Verify the HTTPS contract, Windows compilation, synthetic native events, migration, access controls and browser workflows.
+- [ ] Verify live ETW, certificate trust, offline behavior and actual sender delivery on a dedicated Windows 11 lab VM.
+
 See PROGRESS.md in the implementation branch for evidence and remaining work.

@@ -19,7 +19,7 @@ Use the physical DNS name including the computer's primary DNS suffix if present
 ## 2. Create the enrollment
 
 1. Sign in as an administrator. Optionally create a **Host group** and publish a [detection policy](POLICIES.md).
-2. Open **All endpoints → Add endpoint**. Enter the Windows hostname. Select a group and, if desired, a published policy. An explicit endpoint policy takes precedence over the group's policy. These are desired assignments. You still install exported rules on Windows.
+2. Open **All endpoints → Add endpoint**. Enter the Windows hostname. Select a group and, if desired, a published policy. An explicit endpoint policy takes precedence over the group's policy. Install exported rules locally on stock Windows sensors. The [optional build](DEPLOYMENTS.md) can retrieve eligible policies after explicit opt-in.
 3. Choose **Detections** for normal operation. Fibratus evaluates local rules and can send the events marked by a match. Existing alert senders continue independently. A detection enrollment rejects any batch containing events without a nonempty `meta["rule.name"]`.
 4. Enter the private HTTPS origin, for example `https://panoptic.home.arpa`. Omit the path. Select **Generate configuration**, review the destination and mode, then **Download YAML**. Keep this dialog open to check for new traffic.
 5. Transfer the file securely to the administrator of this one host. The embedded password is shown once and authorizes submissions for this enrollment. Keep it out of tickets, chat, source control, shared folders, synced browser downloads and shell history.
@@ -35,3 +35,5 @@ Recent traffic confirms a successful submission. It cannot establish sensor heal
 ## Rotate a credential
 
 Open **All endpoints**, select the host and choose **Rotate credential**. Verify the HTTPS address first. Completing rotation invalidates the previous password immediately. Download the new fragment, apply it in a maintenance window and confirm new traffic. If the original is lost, rotate again. To cut off a compromised enrollment, rotate and withhold the replacement until the host is trusted again. Previous backups can contain invalidated credentials.
+
+Rotation preserves the deployment selection and resets the last management report and offers. Verify a fresh report with the replacement credential. A disconnected sensor can still load its local cache. [Clear or archive the cache](DEPLOYMENTS.md#recover-or-turn-off-delivery) before reusing an enrollment.

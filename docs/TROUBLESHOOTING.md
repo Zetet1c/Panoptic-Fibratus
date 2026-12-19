@@ -20,7 +20,7 @@ docker compose exec -T panoptic df -h /data
 | Setup appears on an existing server | Check project name and volume with `docker compose config` and `docker volume ls`. Stop and reconnect the correct volume before creating accounts. |
 | No setup token | The file exists only before first setup in production. Use an existing administrator to recover another user's account. A lost last administrator requires a known-good [backup](BACKUP_RESTORE.md). |
 | Browser fails to sign in or receives 403 | Use the exact HTTPS origin from `.env` and verify the proxy preserves Host and Origin. Secure cookies require HTTPS. Check source subnet access. After changing settings run `docker compose up -d --wait`. |
-| Sensor sees TLS errors | Verify time, DNS, certificate chain, hostname and Local Machine trust. Check TCP 443 from Windows. The lab sensor subnet only allows POST to the ingestion path. |
+| Sensor sees TLS errors | Verify time, DNS, certificate chain, hostname and Local Machine trust. Check TCP 443 from Windows. The lab sensor subnet permits POST to ingest and, if enabled, sensor sync. |
 | No detections | Check the [native configuration](FIBRATUS_SETUP.md), exact hostname, enabled rules, current sensor credential, proxy and Fibratus logs. Detection mode may be quiet. Review [sensor health](SENSOR_HEALTH.md) separately. |
 | Polling receives 401, 403 or 429 | Check the read key and scope. A sensor credential cannot poll. Honor Retry-After, keep the last successful cursor and retry slowly. |
 | Disk usage stays high after expiry | SQLite can reuse freed pages without shrinking the file. Check event rate, retention and available storage. Avoid copying an active SQLite file or removing its write-ahead log. |

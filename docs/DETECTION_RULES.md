@@ -5,7 +5,7 @@ Administrators and detection engineers can create revisions. Other console users
 1. Open **Detection rules → New rule**. Edit the starter in place or use **Import YAML** for a single local Fibratus 3.1.1 file. Import replaces the editor contents. Files are parsed by Panoptic only on validation or save.
 2. Give each independent rule a lowercase UUID and a unique name. Keep that UUID for edits and increase the native semantic version as appropriate. **Clone** copies a saved revision with a new identity.
 3. Use **Preview** for highlighted YAML and **Validate** for structural checks. Save a draft for review. A draft does not change an existing publication.
-4. Publish a reviewed revision, then select it in a [policy](POLICIES.md). Publication records approval in the server database. An administrator still has to install and validate it locally.
+4. Publish a reviewed revision, then select it in a [policy](POLICIES.md). Publication records approval in the server database. Install and validate locally for stock Fibratus. Publishing a policy revision can reach hosts following that policy via [managed deployments](DEPLOYMENTS.md).
 5. To compare or restore versions, open a rule, select an earlier revision and review it beside the latest. **Restore as new version** publishes the displayed contents as another revision. Existing policy pins are unchanged. A concurrent save rejects stale editors with HTTP 409.
 
 ## A local pipeline check

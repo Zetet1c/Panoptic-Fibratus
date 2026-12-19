@@ -41,13 +41,23 @@ Open **Detection feed**, select the Word and PowerShell example, then inspect th
 
 ## Connect one Windows machine
 
-1. Configure [private HTTPS](docs/INSTALLATION.md#private-https), set `PANOPTIC_ORIGIN`, and verify machine certificate trust. Restrict the sensor subnet to POST on `/api/v1/ingest`.
+1. Configure [private HTTPS](docs/INSTALLATION.md#private-https), set `PANOPTIC_ORIGIN`, and verify machine certificate trust. Allow POST on `/api/v1/ingest` from sensors. Open `/api/v1/sensor/sync` only for managed builds.
 2. Follow [Windows setup](docs/FIBRATUS_SETUP.md) to check or install the official **Fibratus 3.1.1** MSI. Existing rules may contain response actions. Review them before deployment.
 3. Under **All endpoints → Add endpoint**, enter the physical DNS name, including its primary suffix if present. Choose a group and optional published policy, keep **Detections**, and enter the private HTTPS origin. Generate and protect the one-time YAML download.
 4. Back up `C:\Program Files\Fibratus\Config\fibratus.yml`. Merge the fragment into a separate candidate. Preserve local alert senders and rule paths. HTTP must be the only enabled output. Install the [benign Notepad test rule](docs/DETECTION_RULES.md#a-local-pipeline-check) for initial verification.
 5. Follow the [candidate validation and restart procedure](docs/FIBRATUS_SETUP.md#validate-approve-and-apply). Start Notepad, check the Windows Application log and compare it with the detection feed. Select **Verify connection**. Remove the test rule after verification.
 
 **Mode matters.** Detection mode receives matched system events with rule metadata. These can differ from local alerts. Raw forwarding disables local rule evaluation in that instance. Use raw mode only on a separate isolated lab host. Quiet traffic does not prove sensor health. Failed HTTP deliveries may be lost.
+
+## Deploy policies and follow activity
+
+- **Stock Fibratus 3.1.1** uses [reviewed ZIP exports](docs/POLICIES.md). The official MSI cannot retrieve or acknowledge new policies from Panoptic.
+- **Optional Windows lab build** adds [automatic deployment](docs/DEPLOYMENTS.md) inside Fibratus. [Build and opt in locally](native/README.md), then use **Deployments** to follow, pin, roll back or clear up to 64 alert-only process rules. Compare the selected revision, sensor report, heartbeat and history. Keep local rules enabled. Live Windows capture remains unverified.
+- **[Live activity](docs/LIVE_INVESTIGATION.md)** follows incoming records, filters by host and process, and prepares an audited reference for a human analyst to review in Kibana or Microsoft Defender. Panoptic has no interactive response shell or host containment controls.
+
+![Synthetic deployment status with desired and reported revisions](docs/screenshots/deployments.png)
+
+![Live investigation with synthetic detections and process events](docs/screenshots/live.png)
 
 ## How the system fits together
 
@@ -64,7 +74,7 @@ flowchart LR
 
 - **Operations** includes time-range drill-downs, group and policy assignments, traffic history, sensor health explanations, configurable inventory columns and CSV exports.
 - **Investigation** includes triage, bulk updates, notes, parent-child relationships, saved searches, raw evidence and JSON export. Search across retained telemetry for indicators and hashes. No remote execution or file access.
-- **Detection engineering** includes YAML validation, draft and published revisions, comparison, rollback and ZIP export. Review and apply policies locally. Published assignments do not establish successful rule loading.
+- **Detection engineering** includes YAML validation, draft and published revisions, comparison, rollback and ZIP export. Review policies before publication. Published assignments do not establish successful rule loading.
 - **Integrations** use scoped read-only keys with stable cursor polling. Start with [Elastic Security](docs/ELASTIC_INTEGRATION.md), [Splunk HEC](docs/SPLUNK_INTEGRATION.md) or the [REST API](docs/API.md). Interactive documentation is available after sign-in at `/api/docs`.
 - **Administration** includes local roles, audit, credential rotation and automatic retention. Defaults keep detections for 90 days and raw events for 7 days. Size storage before enabling raw collection.
 
@@ -75,7 +85,7 @@ flowchart LR
 | Task | Guides |
 | --- | --- |
 | Deploy | [Quickstart](docs/QUICKSTART.md) · [Installation and TLS](docs/INSTALLATION.md) · [Onboarding](docs/ENDPOINT_ONBOARDING.md) |
-| Manage | [Rules](docs/DETECTION_RULES.md) · [Policies](docs/POLICIES.md) · [Sensor health](docs/SENSOR_HEALTH.md) |
+| Manage | [Rules](docs/DETECTION_RULES.md) · [Policies](docs/POLICIES.md) · [Deployments](docs/DEPLOYMENTS.md) · [Sensor health](docs/SENSOR_HEALTH.md) · [Live activity](docs/LIVE_INVESTIGATION.md) |
 | Maintain | [Backup and restore](docs/BACKUP_RESTORE.md) · [Upgrading and uninstall](docs/UPGRADING.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) |
 | Understand | [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY_ARCHITECTURE.md) · [Limitations](docs/LIMITATIONS.md) · [Roadmap](docs/ROADMAP.md) |
 

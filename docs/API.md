@@ -116,3 +116,12 @@ Scoped polling allows 120 requests per minute per key. Ingestion allows 600 batc
 | 429, 503 | Honor `Retry-After` when supplied, back off with jitter, keep the previous cursor and monitor storage. |
 
 Poll well within [retention](INSTALLATION.md#storage-settings). An expired row cannot be recovered by moving the cursor backward.
+
+## Deployment and investigation routes
+
+Paths below are relative to `/api/v1`. Collector keys cannot access these routes.
+
+- Console sessions can read `GET /deployments` for all enrolled hosts and `GET /deployments/{eid}` for published revision choices and the last 50 history entries. Compare `desired_digest` with `observed_digest`, `state` and `heartbeat`. Read [deployment states](DEPLOYMENTS.md#understand-each-state).
+- Administrators can `POST /deployments` with `{"ids":[1],"enabled":true,"pinned_version":2}`. Omit the pin to follow the latest published assignment. Disable with `{"ids":[1],"enabled":false}` to request an empty managed set. A request updates up to 500 targets transactionally. The response counts requested changes.
+- The optional native client uses `POST /sensor/sync` with HTTPS Basic enrollment credentials, a matching hostname, engine version and optional active digest, failed digest and error code. The response carries a JSON string bundle and its SHA-256 digest, or empty strings. Only previously offered digests for that endpoint can establish reported state. The sensor limit is 12 requests per minute. Raw enrollments and demo synchronization are blocked.
+- Console users can follow `GET /live`. Analysts and administrators can prepare a review reference via `POST /live/handoff`. See [cursor and handoff details](LIVE_INVESTIGATION.md#console-api).

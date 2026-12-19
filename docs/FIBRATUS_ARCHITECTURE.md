@@ -16,6 +16,10 @@ flowchart LR
     G --> H[(Panoptic database)]
 ```
 
+## Optional integration outside stock Fibratus
+
+The matrix below describes upstream 3.1.1. The [optional overlay](../native/README.md) adds a listener after local rules, a client that polls over HTTPS and a cache of the last validated rule set. It uses native filters, the event queue and existing alert senders. The [bootstrap patch](../native/bootstrap.patch) is applied to a separate pinned checkout. The stock URL loader has no authenticated polling, hot replacement or activation report. The overlay adds those capabilities for a narrow process-rule subset without changing upstream or running a second service. Windows CI exercises synthetic events and compilation. Live ETW, performance, sender behavior and recovery still need lab verification.
+
 ## Compatibility matrix
 
 **Source** means code and documentation reviewed at the stated tag. **Schema** means local validation against that checkout's Draft 7 JSON Schema, including a merge into stock YAML. **Fixture** means Python tests using synthetic input modeled on the pinned marshaller. None of these verify Windows service behavior. The tested version column identifies the source under review, not a binary test.

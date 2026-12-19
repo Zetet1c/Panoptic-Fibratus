@@ -28,4 +28,8 @@ An authenticated rejection is recorded for malformed data, invalid encoding, ove
 2. Inspect recent Fibratus logs for loading, transport or certificate errors. Validate a candidate using the [Windows guide](FIBRATUS_SETUP.md). Avoid sharing secrets from diagnostic output.
 3. In a controlled lab, use the [Notepad check](DETECTION_RULES.md#a-local-pipeline-check) and compare the Windows Event Log with the feed. Check both machine clocks.
 
-A healthy service, offline machine, quiet endpoint and broken certificate can look identical from the server. Healthy, Offline and Configuration Error require additional evidence. Panoptic never assigns these states from silence. Dropped batches, rule load errors, certificate expiry, effective policy and engine version remain unverified unless independently checked. The current interface does not collect those diagnostics.
+A healthy service, offline machine, quiet endpoint and broken certificate can look identical from the server. Healthy, Offline and Configuration Error require additional evidence. Panoptic never assigns these states from silence. Dropped batches, rule load errors, certificate expiry, effective policy and engine version remain unverified unless independently checked. The stock HTTP output does not provide those diagnostics.
+
+## Management heartbeat
+
+For the optional build, open [Deployments](DEPLOYMENTS.md) to see the latest management contact, self-reported engine version, activation failures and reported rule digest. Each heartbeat is independent of telemetry. A sensor can be current there and show stale event traffic here. Check the last contact timestamp even when a blocking assignment takes precedence. The client polls about once per minute. Five minutes without another heartbeat makes a previously connected, unblocked managed host stale.

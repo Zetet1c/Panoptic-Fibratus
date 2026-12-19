@@ -27,9 +27,12 @@ ruff format --check server tests examples scripts
 python -m pip install playwright==1.62.0
 python -m playwright install chromium
 python scripts/browser.py
+python scripts/sync_contract.py
 docker compose --profile demo config --quiet
 python scripts/smoke.py
 ```
+
+The sync contract test requires Go 1.26.x and OpenSSL on Linux. It creates a temporary certificate, starts a loopback HTTPS server and checks the Go client's offer and acknowledgment using a test callback. Windows CI separately tests native compilation and synthetic events. See the [optional build guide](native/README.md).
 
 The browser script uses a temporary local server and database on Linux. Set `CHROMIUM` to a compatible executable if needed. The Compose check builds a disposable project, uses loopback ports 18800 and 18801, creates a backup, restores to temporary storage, recreates the server and removes only that test project's resources. For schema validation use the [pinned upstream checkout](docs/FIBRATUS_ARCHITECTURE.md#reproduce-the-configuration-check). Never substitute real logs for synthetic test evidence.
 
