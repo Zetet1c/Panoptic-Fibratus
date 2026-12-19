@@ -1,0 +1,28 @@
+.admin-item {
+  display: grid;
+  grid-template-columns: minmax(160px, 25%) 1fr;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: 13px 0;
+}
+.admin-item b {
+  font-weight: 550;
+}
+.admin-item:last-child {
+  border: none;
+  padding-bottom: 0;
+}
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+}
+.admin-grid a:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 550px) {
+  .admin-item {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
