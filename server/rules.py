@@ -1,4 +1,4 @@
-"""Versioned, alert-only Fibratus rules. Publication never changes an endpoint."""
+"""Versioned, alert-only Fibratus rules. Managed sensors follow eligible policy publications."""
 
 import io
 import json

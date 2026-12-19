@@ -207,6 +207,41 @@ def _inventory(db, stamp):
     return hosts
 
 
+def _deployments(db, hosts, stamp):
+    # Static examples. No simulated polling or refresh after the initial seed.
+    from .deployments import get_row, snapshot
+
+    cache = {}
+    for eid, _, mode, _ in hosts:
+        if mode != "detections" or eid % 5 == 0:
+            continue
+        scenario = eid % 7
+        age = 720 if scenario == 3 else 10 + eid
+        db.execute(
+            "insert into deployments(endpoint_id,enabled,heartbeat) values(?,?,?)",
+            (eid, scenario != 4, stamp(age)),
+        )
+        item, _ = snapshot(db, get_row(db, eid), cache)
+        digest = item["desired_digest"]
+        db.execute(
+            "insert into offers values(?,?,?,?)",
+            (eid, digest, item["policy_id"] if item["enabled"] else None, item["desired_version"]),
+        )
+        if scenario == 1:
+            db.execute(
+                "update deployments set error='cache',failed_digest=? where endpoint_id=?",
+                (digest, eid),
+            )
+        elif scenario != 2:
+            db.execute(
+                "update deployments set observed_digest=? where endpoint_id=?", (digest, eid)
+            )
+        db.execute(
+            "insert into deployment_history(endpoint_id,timestamp,state,detail) values(?,?,?,?)",
+            (eid, stamp(age), "demo", "Synthetic deployment example. No live sensor connected."),
+        )
+
+
 def _timeline(rng, hosts):
     # Three hosts have never communicated. Four stopped sending more than a day ago.
     active = list(range(len(hosts) - 7))
@@ -262,6 +297,7 @@ def seed(db, now=None):
 
     rng = random.Random(7311)
     hosts = _inventory(db, stamp)
+    _deployments(db, hosts, stamp)
     seen = {}
     for seq, (age, i, kind, rule, lineage) in enumerate(
         sorted(_timeline(rng, hosts), key=lambda row: -row[0]), 1

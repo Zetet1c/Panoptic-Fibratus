@@ -255,6 +255,13 @@ def test_migration_idempotency_and_newer_database(tmp_path):
         core.migrate(conn)
         conn.execute("insert into groups(name) values ('Lab')")
         conn.commit()
+        for table in ("offers", "deployment_history", "deployments"):
+            conn.execute(f"drop table {table}")
+        conn.execute("pragma user_version=1")
+        conn.commit()
+        core.migrate(conn)
+        assert conn.execute("pragma user_version").fetchone()[0] == 2
+        assert conn.execute("select count(*) from deployments").fetchone()[0] == 0
         core.migrate(conn)
         assert conn.execute("select name from groups").fetchone()[0] == "Lab"
         assert conn.execute("pragma foreign_key_check").fetchone() is None

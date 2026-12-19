@@ -38,10 +38,10 @@ def connect(path):
 
 
 def migrate(conn):
-    from . import rules
+    from . import deployments, rules
 
     version = conn.execute("pragma user_version").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise RuntimeError("Database is newer than this server")
     if version == 0:
         conn.executescript("""
@@ -74,8 +74,11 @@ def migrate(conn):
         create index idx_failure_time on failures(timestamp);
         create index idx_audit_time on audit(timestamp);
         """)
+    else:
+        conn.execute("begin immediate")
     rules.migrate(conn)
-    conn.execute("pragma user_version=1")
+    deployments.migrate(conn)
+    conn.execute("pragma user_version=2")
     conn.commit()
 
 
@@ -121,7 +124,7 @@ def prune(state):
             conn.execute(
                 f"delete from events where category {op} 'alert' and received<?", (now(days),)
             )
-        for table in ("audit", "failures"):
+        for table in ("audit", "failures", "deployment_history"):
             conn.execute(f"delete from {table} where timestamp<?", (now(state.retention),))
 
 

@@ -165,7 +165,14 @@ def create_endpoint(body: NewEndpoint, request: Request, conn: DB, user: Admin):
 def rotate(eid: int, body: Connection, request: Request, conn: DB, user: Admin):
     row = host(eid, conn, user)
     result, hashed = generate(request, body, row["mode"])
-    conn.execute("update endpoints set token_hash=? where id=?", (hashed, eid))
+    conn.execute("update endpoints set token_hash=?,version='' where id=?", (hashed, eid))
+    # Keep the rollout selection, but require fresh evidence under the new enrollment.
+    conn.execute(
+        """update deployments set heartbeat=null,observed_digest=null,
+        failed_digest=null,error=null where endpoint_id=?""",
+        (eid,),
+    )
+    conn.execute("delete from offers where endpoint_id=?", (eid,))
     audit(conn, user, "endpoint.rotated", eid)
     return {**result, "id": eid}
 

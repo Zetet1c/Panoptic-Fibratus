@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from markdown_it import MarkdownIt
 
-from . import auth, dashboard, ingestion, inventory, records, rules
+from . import auth, dashboard, deployments, ingestion, inventory, live, records, rules
 from .auth import SignedIn
 from .core import ROOT, VERSION, initialize, prune
 
@@ -47,7 +47,7 @@ app = FastAPI(
     lifespan=lifespan,
     description="Use your console session or a scoped Bearer key for polling. Ingest accepts per-endpoint HTTP Basic credentials over TLS.",
 )
-for module in (auth, inventory, ingestion, records, dashboard, rules):
+for module in (auth, inventory, ingestion, records, dashboard, rules, deployments, live):
     app.include_router(module.router, prefix="/api/v1")
 
 
