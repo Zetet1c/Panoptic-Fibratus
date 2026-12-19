@@ -19,7 +19,7 @@ jobs:
       - name: Fetch and verify the pinned source and apply overlay
         shell: pwsh
         run: |
-          git clone --depth 1 --branch v3.1.1 https://github.com/rabbitstack/fibratus.git upstream
+          git clone --config core.autocrlf=false --depth 1 --branch v3.1.1 https://github.com/rabbitstack/fibratus.git upstream
           if ($LASTEXITCODE -ne 0) { throw "Upstream checkout failed" }
           ./native/prepare.ps1 -Upstream ./upstream
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
