@@ -17,22 +17,39 @@ router = APIRouter(tags=["Inventory"])
 def inventory():
     # The cutoff comes from the server clock, never from submitted sensor fields.
     cutoff = now(1)
+    fresh = now(15 / 1440)
     return f"""select h.id,h.hostname,h.created,h.group_id,h.policy_id,h.mode,h.first_seen,h.last_seen,h.last_alert,h.last_event,
-        h.ip,h.os,h.version,h.notes,h.tags,g.name group_name,p.name policy_name,
+        h.ip,h.os,h.version,h.notes,h.tags,s.checked,s.service,s.error as check_error,s.managed,
+        r.status as setup,r.error as setup_error,
+        (select reason from failures where endpoint_id=h.id order by id desc limit 1) last_issue,g.name group_name,p.name policy_name,
         case when last_seen is null then 'unknown' when last_seen<'{cutoff}' then 'stale' else 'active' end activity,
         case when last_failure>='{cutoff}' and (last_seen is null or last_failure>last_seen) then 'Degraded'
+        when s.checked>='{fresh}' and (s.error<>'' or s.service<>'running') then 'Degraded'
+        when s.checked>='{fresh}' and s.service='running' then 'Running'
+        when s.managed=1 then 'Stale'
+        when r.status='failed' then 'Degraded'
         when last_seen<'{cutoff}' then 'Stale' else 'Unknown' end health,
         (select count(*) from events where endpoint_id=h.id and category='alert') alerts,
         (select count(*) from events where endpoint_id=h.id and category<>'alert') events
-        from endpoints h left join groups g on h.group_id=g.id left join policies p on p.id=coalesce(h.policy_id,g.policy_id)"""
+        from endpoints h left join sensor_reports s on s.endpoint_id=h.id left join enrollments r on r.endpoint_id=h.id left join groups g on h.group_id=g.id left join policies p on p.id=coalesce(h.policy_id,g.policy_id)"""
 
 
 def endpoint(row):
     result = dict(row)
     result["tags"] = json.loads(result["tags"])
     result["reason"] = {
-        "Stale": "No accepted batch in 24 hours. Quiet and offline cannot be distinguished.",
-        "Degraded": "Authenticated ingestion failed since the last accepted batch.",
+        "Running": "Windows service reported running in the past 15 minutes. Rule execution is unverified.",
+        "Stale": "No managed check-in for 15 minutes."
+        if row["managed"]
+        else "No accepted batch in 24 hours. Quiet and offline cannot be distinguished.",
+        "Degraded": (
+            "Sensor check failed at " + row["check_error"]
+            if row["check_error"]
+            else "Enrollment failed at " + row["setup_error"]
+            if row["setup_error"]
+            else row["last_issue"]
+            or "Authenticated ingestion failed since the last accepted batch."
+        ),
         "Unknown": "Traffic received. Sensor health is unverified."
         if row["last_seen"]
         else "Awaiting first accepted batch.",

@@ -29,6 +29,10 @@ def backup(snapshot):
         source.backup(target, pages=512)
         target.execute("PRAGMA journal_mode=DELETE")
         target.execute("DELETE FROM sessions")
+        if target.execute("pragma user_version").fetchone()[0] >= 4:
+            target.execute(
+                """UPDATE enrollment_tokens SET revoked=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE revoked IS NULL"""
+            )
         target.commit()
         verify(target)
     with snapshot.open("rb") as stream:

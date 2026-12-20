@@ -14,7 +14,7 @@ from threading import Lock
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import APIKeyCookie, HTTPBearer
 
-VERSION = "0.1.0"
+VERSION = "0.2.0-rc.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -38,10 +38,10 @@ def connect(path):
 
 
 def migrate(conn):
-    from . import deployments, investigations, rules
+    from . import deployments, endpoint_rules, enrollment, investigations, rules
 
     version = conn.execute("pragma user_version").fetchone()[0]
-    if version > 3:
+    if version > 4:
         raise RuntimeError("Database is newer than this server")
     if version == 0:
         conn.executescript("""
@@ -79,7 +79,9 @@ def migrate(conn):
     rules.migrate(conn)
     deployments.migrate(conn)
     investigations.migrate(conn)
-    conn.execute("pragma user_version=3")
+    enrollment.migrate(conn)
+    endpoint_rules.migrate(conn)
+    conn.execute("pragma user_version=4")
     conn.commit()
 
 

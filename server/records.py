@@ -123,12 +123,19 @@ class Filters:
 def records(conn, page, filters, alerts):
     return page.run(
         conn,
-        EVENTS + (" where category='alert'" if alerts else " where category<>'alert'"),
+        EVENTS
+        if alerts is None
+        else EVENTS + (" where category='alert'" if alerts else " where category<>'alert'"),
         "timestamp received hostname name category severity status assignee process username technique tactic",
         "hostname name process parent username command_line tactic technique tags raw assignee",
         filters.fields,
         decode=event,
     )
+
+
+@router.get("/telemetry", response_model=schemas.Result[schemas.Event])
+def telemetry(conn: DB, page: Paging, filters: Annotated[Filters, Depends()], user: SignedIn):
+    return records(conn, page, filters, None)
 
 
 @router.get("/alerts", response_model=schemas.Result[schemas.Event])

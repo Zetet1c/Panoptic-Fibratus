@@ -78,6 +78,19 @@ def verify(data, origin, cert, process):
     result = api(f"deployments/{host['id']}")
     assert result["state"] == "current" and result["observed_version"] == 1
     print("Verified HTTPS offer and acknowledgment")
+    env["PANOPTIC_TEST_TOKEN"] = api("enrollment-tokens", {"name": "Contract", "policy_id": 1})[
+        "token"
+    ]
+    subprocess.run(
+        ["go", "test", "-count=1", "-v", "./..."],
+        cwd=ROOT / "enroll",
+        env=env,
+        check=True,
+        timeout=180,
+    )
+    assert api("telemetry?q=stock.example")["total"] == 1
+    assert api("endpoint-rules?target=2")["sensors"][0]["service"] == "running"
+    print("Verified enrollment, check-in and detection receipt over HTTPS")
 
 
 def main():

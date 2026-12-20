@@ -63,8 +63,12 @@ def compile_overlay(conn, policy_id, revision):
     ).fetchone()
     if not row:
         return [], "Choose a published policy revision."
+    return compile_rules(conn, json.loads(row[0])["rules"])
+
+
+def compile_rules(conn, revisions):
     rules = []
-    for rid, v in sorted(json.loads(row[0])["rules"].items(), key=lambda kv: int(kv[0])):
+    for rid, v in sorted(revisions.items(), key=lambda kv: int(kv[0])):
         row = conn.execute(
             """select document from revisions where kind='rules'
             and item_id=? and version=? and published=1""",

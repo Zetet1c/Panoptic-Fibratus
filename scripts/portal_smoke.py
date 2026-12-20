@@ -45,6 +45,19 @@ def probe():
         assert request("/api/v1/session")[0] == 403
         assert request("/api/v1/ingest")[0] == 403
         assert request("/api/v1/ingest", [])[0] == 401
+        device = {"hostname": "lab", "version": "3.1.1"}
+        assert request("/api/v1/sensor/enroll", dict(device, credential="ps_" + "a" * 43))[0] == 401
+        assert (
+            request(
+                "/api/v1/sensor/enrollment-status", {"hostname": "lab", "status": "configured"}
+            )[0]
+            == 401
+        )
+        assert (
+            request("/api/v1/sensor/check-in", dict(device, service="running", managed=True))[0]
+            == 401
+        )
+        assert request("/api/v1/endpoint-rules", {})[0] == 403
         assert request("/api/v1/sensor/sync", {"hostname": "lab", "version": "3.1.1"})[0] == 401
 
 
