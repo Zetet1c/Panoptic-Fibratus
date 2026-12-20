@@ -4,13 +4,15 @@
 
 Schedule a maintenance window. Endpoint forwarding may lose batches during downtime. Check the changelog and [back up first](BACKUP_RESTORE.md). Keep a copy of the deployment settings and prior Git commit.
 
+Schema 5 adds interactive pairing. Use the wizard to recreate the proxy and export the public Caddy CA to the application. External proxies must permit sensor POST requests to `/api/v1/sensor/pair`. Restart pending setup after a restore. Existing helpers and enrolled endpoints can continue to check in.
+
 Schema 4 adds token enrollment, desired rule settings and configuration reports. Pause managed tasks while restoring a backup. Use the pre-upgrade snapshot to revert. Existing hosts keep their identity and do not become managed automatically.
 
-To test this candidate from a clean v0.1.0 checkout after backup, use the following commands. Keep the existing Compose project and volumes. The portal wizard handles private LAN and VPN installations. If you use an external proxy, use the manual build below and update the [sensor routes](ENROLLMENT.md).
+To test this candidate from a clean v0.1.0 or v0.2.0-rc.1 checkout after backup, use the following commands. Keep the existing Compose project and volumes. The portal wizard handles private LAN and VPN installations. If you use an external proxy, use the manual build below and update the [sensor routes](ENROLLMENT.md).
 
 ```sh
-git fetch origin tag v0.2.0-rc.1
-git switch --detach v0.2.0-rc.1
+git fetch origin tag v0.2.0-rc.2
+git switch --detach v0.2.0-rc.2
 sudo python3 scripts/setup.py
 ```
 

@@ -55,7 +55,7 @@ A successful empty first poll returns `{"items":[],"total":0,"next_cursor":0}`. 
 | `/rules`, `/policies` | Matching scope | Complete catalog with revision metadata |
 | `/rules/{id}`, `/policies/{id}` | Matching scope | Source, document and history, optional `?version=N` |
 | `/system` | `health` | Service statistics and retention |
-| `/health` | Public | `{"status":"ok","version":"0.2.0-rc.1"}` when the database check succeeds |
+| `/health` | Public | `{"status":"ok","version":"0.2.0-rc.2"}` when the database check succeeds |
 
 One key can have multiple scopes. All retained records in each selected dataset are readable. Use a separate key for each consumer. To rotate, create a replacement with the same scopes, update the collector without resetting its checkpoint, verify delivery, then revoke the old key. API keys cannot read investigation comments, export policies, administer users or submit events.
 
@@ -136,6 +136,10 @@ All routes below require an administrator or analyst browser session. Analysts c
 - `/pins` accepts `{"event_id":1,"pinned":true}`. Use false to unpin. `/notes` accepts `{"body":"Reviewed activity"}`. POST `{}` to `/close` or `/export`. See [session limits and retention](INVESTIGATIONS.md#limits-and-retention).
 
 ## Stock enrollment and rule inventory
+
+Guided setup requires a private HTTPS origin. An administrator session can download `GET /enrollment-kit` and read `GET /pairings` for verification details and recent setup progress. The helper generates a fresh 256-bit proof in memory and submits it as a Bearer value to `POST /sensor/pair` with hostname and version. The response carries a request ID, eight-digit code and approval flag. Poll every four seconds with the same proof. The admin list excludes the code and proof. The device name is self-reported.
+
+Only an administrator can submit `POST /pairings/{id}/approve` with a string code and optional group_id or `POST /pairings/{id}/deny` with an empty object. Pending requests expire after ten minutes. Approval converts the stored proof digest into one host-bound use for ten minutes. The helper uses the same proof for preflight and registration. Rate limits per minute are 30 new requests and 1,500 polls including starts across the console, plus 30 approval attempts per administrator. Up to 64 requests may be pending. Keep the pairing route restricted to approved private networks.
 
 Console routes use browser sessions. Administrators issue and revoke grants with `GET/POST /enrollment-tokens` and `POST /enrollment-tokens/{id}/revoke`. Only issuance returns a usable secret. The listing includes install and adoption commands without tokens. Signed-in users can browse `GET /endpoint-rules?scope=host&target=1` or `scope=group`, and `GET /telemetry` with record filters. Administrators can POST a scope, target, rule UUID in `uid`, published `revision` for custom rules and boolean `enabled` to `/endpoint-rules`. Use null for inheritance. Delivery is pull-based and requires local opt-in.
 

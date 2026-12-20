@@ -13,7 +13,7 @@ A self-hosted security console for [Fibratus](https://github.com/rabbitstack/fib
 Use a private Ubuntu Server 24.04 VM with Docker Engine 28+, the Compose plugin, Git, two virtual CPUs, 4 GB RAM and local SSD space for events and a snapshot. A 4-core, 8 GB VM provides more room for building and investigation queries. The [installation guide](docs/INSTALLATION.md) starts with a clean VM.
 
 ```sh
-git clone --branch v0.2.0-rc.1 https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch v0.2.0-rc.2 https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 sudo python3 scripts/setup.py
 ```
@@ -36,9 +36,14 @@ Open **Detection feed**, select the Word and PowerShell example, then inspect th
 
 ## Connect one Windows machine
 
-1. Open **Sensor enrollment → Create token**. Leave the defaults for a single device or select its host group.
-2. On a Windows x64 lab VM that trusts the portal, paste **Copy install command** into elevated PowerShell. Confirm the host and paste the token at the hidden prompt. The command verifies the helper, which installs or checks the official Fibratus MSI and configures delivery. Choose managed rules for recurring reports and changes. For a compatible existing detection host choose **Already sending to Panoptic**.
-3. Open **Sensor health**, **Endpoint rules** and **Telemetry**. Verify a match with the [Notepad walkthrough](docs/ENROLLMENT.md#verify-a-real-detection). No Elastic setup is needed.
+![Guided Windows kit and a pending request in a disposable test console](docs/screenshots/guided-enrollment.png)
+
+1. Choose **Enroll sensor → Download Windows kit** in the trusted admin console. Transfer the reusable ZIP to the Windows x64 test VM through a trusted channel.
+2. Choose **Extract All**, then double-click **Panoptic-Enroll.exe** and approve elevation. Verify the portal and any Caddy root fingerprint against the trusted console.
+3. Match the hostname and request number in **Sensor enrollment**. Enter the eight-digit code shown on Windows, select a group if needed and click **Approve**. Leave setup open for the official Fibratus install. Choose managed rules on Windows for ongoing health reports and updates.
+4. Check **Sensor health** and **Endpoint rules** before expecting traffic. Try the [Notepad walkthrough](docs/ENROLLMENT.md#verify-a-real-detection) and inspect **Telemetry**. No Elastic setup is needed.
+
+Token deployment and existing-host adoption remain under **Advanced · Tokens & adoption**. The [Falcon research notes](docs/FALCON_RESEARCH.md) explain the separation of service reports and traffic, and outline future investigation improvements.
 
 Read [setup and recovery](docs/ENROLLMENT.md) first. The helper is unsigned. Stock Fibratus includes response actions. Review the defaults in an isolated VM before broader use.
 

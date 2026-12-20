@@ -4,13 +4,31 @@ Use this release candidate on an isolated x64 Windows 11 VM you administer. The 
 
 ## Prepare the portal once
 
-1. Back up the existing deployment before upgrading. Use the same Compose project, data volume, portal volume and private address. Build the console from the [matching release](https://github.com/arhodges20/Panoptic-Fibratus/releases/tag/v0.2.0-rc.1).
-2. Configure [private HTTPS](PORTAL_ACCESS.md) and distribute a verified CA certificate to the Windows **Local Computer** trust store. The console needs an HTTPS origin reachable from Windows. Use an approved VPN or private network. Sensors need no inbound port.
-3. If upgrading Caddy, recreate the portal to load its updated route list. For another proxy, allow sensor POST requests to `/api/v1/ingest`, `/api/v1/sensor/preflight`, `/api/v1/sensor/enroll`, `/api/v1/sensor/enrollment-status` and `/api/v1/sensor/check-in`. Preserve Authorization and keep management routes restricted. Do not log credentials or request bodies.
+1. Back up the existing deployment before upgrading. Use the same Compose project, data volume, portal volume and private address. Build the console from the [matching release](https://github.com/arhodges20/Panoptic-Fibratus/releases/tag/v0.2.0-rc.2).
+2. Configure [private HTTPS](PORTAL_ACCESS.md) and establish trust on the administrator PC before signing in. The setup wizard copies the public Caddy CA to the console for guided setup. For external HTTPS, use a certificate already trusted on Windows including by SYSTEM. The console needs an HTTPS origin reachable from Windows. Use an approved VPN or private network. Sensors need no inbound port.
+3. If upgrading Caddy, recreate the portal to load its updated route list. For another proxy, allow sensor POST requests to `/api/v1/ingest`, `/api/v1/sensor/pair`, `/api/v1/sensor/preflight`, `/api/v1/sensor/enroll`, `/api/v1/sensor/enrollment-status` and `/api/v1/sensor/check-in`. Preserve Authorization and keep management routes restricted. Do not log credentials or request bodies.
 
 ## New endpoint
 
-1. As an administrator open **Sensor enrollment → Create token**. Choose a group and optionally a published policy. Leave both blank for stock defaults. A token is valid for one device for 24 hours by default. Copy it once into a secure channel. Keep it separate from the installer.
+1. In **Sensor enrollment → Guided setup** choose **Download Windows kit**. The console downloads the pinned helper from GitHub on the first request after startup and checks its SHA-256. The ZIP contains the unmodified executable and a small portal profile with no credentials. Keep both files together and use trusted distribution. Sensor-only hosts do not need console access.
+2. On Windows choose **Extract All**, then double-click **Panoptic-Enroll.exe** and approve elevation. The helper is unsigned. Check its SHA-256 against **Kit details** or the release checksums if the file changes hands. Do not bypass organizational restrictions on unsigned software.
+3. Verify the hostname and HTTPS portal. For a new private Caddy root, compare the **entire** file SHA-256 with the trusted portal or Ubuntu wizard. Confirm only if they match. Windows will trust this CA for all sites and users. The helper validates the portal against the kit CA in memory and waits for approval before importing it. It leaves existing roots untouched.
+4. On the administrator PC, match the request number and hostname with Windows, enter the displayed eight digits, optionally select a group and choose **Approve** within ten minutes. The group policy is captured at approval. Deny unknown requests. A code without the matching device proof cannot enroll a host.
+5. Keep the Windows window open. After approval the helper verifies machine trust and authorization, downloads and verifies the signed 3.1.1 MSI from GitHub if absent, registers the host and configures detection forwarding. Choose **Yes** for a visible five-minute SYSTEM task that reports health and applies rule updates. Choose **No** for one inventory report. The sensor continues sending detections in both cases.
+6. The console refreshes about every four seconds. Look for **configured**, the check-in time and **running**. A blank latest receipt is normal before the first match. Recent requests appear for one hour, with up to 100 shown and pending requests first. Use **All endpoints** and **Sensor health** for ongoing status.
+
+### If setup stops
+
+- **No kit**. Check the console can reach GitHub and its release asset hosts. If the public CA is missing, rerun the Ubuntu wizard. A sensor-only IP cannot sign in or download the kit.
+- **No request**. Check the address, clock, private network and allowed sensor subnet. If the portal was rebuilt, verify the new CA on the administrator PC and download a fresh kit. Never disable TLS verification.
+- **Expired or denied**. Restart the helper and use the new request number. Revoke an unused approved grant in the advanced token list. An approval grants one registration within ten minutes. Repeated launches can leave multiple requests for the same hostname.
+- **Already registered**. Keep the existing endpoint history. Use adoption for a compatible existing installation. If setup failed after registration, follow the recovery steps below. A CA added with consent remains trusted if a later stage fails. Remove it through Local Computer certificate management only after verifying its identity and dependencies.
+
+## Advanced token deployment
+
+Select **Advanced · Tokens & adoption**. Windows must already trust the portal in the Local Computer store.
+
+1. As an administrator open **Create token**. Choose a group and optionally a published policy. Leave both blank for stock defaults. A token is valid for one device for 24 hours by default. Copy it once into a secure channel. Keep it separate from the installer.
 2. Keep the token dialog open. Choose **Copy install command**, review it and paste into elevated PowerShell on Windows. It downloads the matching GitHub helper to a temporary folder in Program Files, checks the pinned SHA-256 before launching and removes its temporary copy on exit. No token appears in the command.
 3. Skip this step if you used the command. For manual deployment download **Panoptic-Enroll-windows-amd64.exe** and **SHA256SUMS** from the same release. Compare the digest via a trusted channel, then run the verified file with your own origin.
 
@@ -28,7 +46,7 @@ For approved software distribution, pass `-origin`, `-token-file` with a protect
 
 ## Already sending detections to Panoptic
 
-Select **Already sending to Panoptic → Copy adoption command** and paste into elevated PowerShell. Keep the existing host and history. If it has the stock rule pack and a single matching Panoptic HTTP output, the equivalent manual command uses the verified helper with the existing origin.
+Select **Advanced · Tokens & adoption → Already sending to Panoptic → Copy adoption command** and paste into elevated PowerShell. Keep the existing host and history. If it has the stock rule pack and a single matching Panoptic HTTP output, the equivalent manual command uses the verified helper with the existing origin.
 
 ```powershell
 .\Panoptic-Enroll-windows-amd64.exe -adopt -origin https://panoptic.home.arpa
@@ -51,7 +69,7 @@ Adoption validates the existing device credential, hostname, local rules and con
 
 ## What can change
 
-The 3.1.1 catalog has 134 enabled-by-default rules. The helper verifies the original files and resolves approved changes through the local rule path list. It never edits the original rule files. The 50 rules declaring response actions are read-only. Additional published rules are restricted to 64 alert-only process detections using the [supported condition subset](DEPLOYMENTS.md). Each enabled custom rule pins the selected revision. Publishing a new revision requires a new deployment decision. Initial policies freeze at token creation. Group choices apply over that baseline, then host choices apply last. The separate **Deployments** page controls the optional custom Fibratus build.
+The 3.1.1 catalog has 134 enabled-by-default rules. The helper verifies the original files and resolves approved changes through the local rule path list. It never edits the original rule files. The 50 rules declaring response actions are read-only. Additional published rules are restricted to 64 alert-only process detections using the [supported condition subset](DEPLOYMENTS.md). Each enabled custom rule pins the selected revision. Publishing a new revision requires a new deployment decision. Initial policies freeze at pairing approval or token creation. Group choices apply over that baseline, then host choices apply last. The separate **Deployments** page controls the optional custom Fibratus build.
 
 Reported counts come from the last verified files and configured paths. Unknown hosts are excluded from the reported denominator. Missing telemetry alone cannot prove an offline sensor. A running service does not prove every rule executed. A compromised sensor can falsify its own reports. The helper accepts no commands, scripts, file paths or software updates from the portal.
 

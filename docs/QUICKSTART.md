@@ -3,24 +3,19 @@
 Use an Ubuntu VM with Docker Engine 28+ and Docker Compose v2. See [Installation](INSTALLATION.md) for a clean VM, private HTTPS and Windows certificate trust.
 
 ```sh
-git clone --branch v0.2.0-rc.1 https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch v0.2.0-rc.2 https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 sudo python3 scripts/setup.py
 ```
 
-Verify and [trust the exported certificate](PORTAL_ACCESS.md#3-trust-the-public-ca-certificate-once) and bookmark the HTTPS address printed by the wizard. The default loopback setup works locally at <http://127.0.0.1:8800>. For a temporary tunnel, run this on your workstation and keep the SSH session open.
+On the **administrator PC**, verify and [trust the exported certificate](PORTAL_ACCESS.md#3-trust-the-public-ca-certificate-once) once. Open the HTTPS address printed by the wizard and enter the one-time setup token. Create an administrator with a unique password of 12–128 characters. Store the password securely.
 
-```sh
-ssh -N -L 127.0.0.1:8800:127.0.0.1:8800 your-user@your-vm
-```
+1. Choose **Enroll sensor → Download Windows kit**. You can transfer that ZIP to a sensor-only network without giving the Windows endpoint console access.
+2. On the x64 Windows lab VM choose **Extract All**, then open **Panoptic-Enroll.exe**. Approve elevation. Verify the address and compare any root fingerprint with the trusted console before accepting machine-wide trust.
+3. Match the hostname and request number in **Sensor enrollment**. Enter the Windows code and approve. Keep setup open. Choose managed rules on Windows for recurring health reports and rule changes.
+4. Look for a configured endpoint and a recent running service report. A first detection is a separate test. Follow [Verify a real detection](ENROLLMENT.md#verify-a-real-detection) to exercise the pipeline through **Telemetry**.
 
-Paste the one-time token into the setup form. Create an administrator with a unique password of 12–128 characters. Store the password securely. The first dashboard is empty.
-
-1. Verify machine certificate trust on Windows.
-2. Use [Sensor enrollment](ENROLLMENT.md). Start in detection mode. Raw forwarding disables the local Fibratus rule engine.
-3. Check the endpoint's last receipt and inspect the [sensor health criteria](SENSOR_HEALTH.md). A quiet endpoint can remain unverified.
-4. Explore [live activity](LIVE_INVESTIGATION.md). Use the [deployments guide](DEPLOYMENTS.md) for optional process-rule delivery in a Windows lab.
-5. Browse received records in **Telemetry**. A [read-only integration](ELASTIC_INTEGRATION.md) is optional.
+See [Windows setup and recovery](ENROLLMENT.md) for advanced options. Use [Installation](INSTALLATION.md) for loopback and external proxy setups.
 
 ## Try synthetic data
 
