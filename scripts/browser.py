@@ -257,6 +257,7 @@ def exercise(page, url, data):
     page.get_by_label("Rule filter").select_option("Built-in")
     expect(page.get_by_role("cell", name="Response action", exact=True).first).to_be_visible()
     nav("Deployments")
+    expect(page.get_by_role("heading", name="Policy deployments", exact=True)).to_be_visible()
     table = page.get_by_role("table")
     expect(table).to_contain_text(POLICY)
     for action, submit in [
@@ -294,6 +295,10 @@ def enrollment(page, url, data):
     page.locator("input[name=password]").fill(secrets.token_urlsafe(24))
     click("Create administrator")
     click("Enroll sensor")
+    click("Already sending to Panoptic")
+    expect(page.locator(".enrollment-steps pre")).to_contain_text("-adopt")
+    click("New Windows host")
+    expect(page.locator(".enrollment-steps pre")).not_to_contain_text("-adopt")
     click("Create token")
     page.get_by_label("Token name").fill("Lab pilot")
     click("Generate token")

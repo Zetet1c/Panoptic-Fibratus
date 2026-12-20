@@ -14,7 +14,9 @@ Restrict inbound TCP 443 to the intended sources at the network firewall. Docker
 
 For a new deployment, clone the repository version containing this guide. For an existing deployment, [back up](BACKUP_RESTORE.md) and use the **same checkout, project name and volumes**. Changing the origin recreates the application and can interrupt incoming telemetry briefly.
 
-From the repository root edit `.env`, preserving any other overrides. Add these three lines once, replacing both example IPs. Leave `PANOPTIC_ORIGIN` unset. Compose derives it from the portal address.
+**Guided setup** runs from the checkout after installing Docker Engine 28+ and Compose. Run `sudo python3 scripts/setup.py`. Confirm the VM address, administrator IP and optional sensor subnet. When available, the SSH session supplies address defaults. Existing portal settings are reused. An external proxy configuration is left alone. The wizard recreates both containers, prints the private address and exports a public certificate named `panoptic-<hash>.crt`. Skip the manual configuration and export steps below. Use this file name for the trust steps.
+
+**Manual alternative**. From the repository root edit `.env`, preserving any other overrides. Add these three lines once, replacing both example IPs. Leave `PANOPTIC_ORIGIN` unset. Compose derives it from the portal address.
 
 ```dotenv
 COMPOSE_FILE=compose.yaml:compose.https.yaml
@@ -25,7 +27,7 @@ PANOPTIC_ADMIN_NET=192.168.60.25
 - `PANOPTIC_BIND_IP` is a single IPv4 address assigned to the VM. It determines which interface listens.
 - `PANOPTIC_ADMIN_NET` is one trusted workstation IP or a network such as `192.168.60.0/24`. Start with one workstation. This grants network access to the console and API. Panoptic still checks login and permissions.
 - Set `PANOPTIC_HOST=panoptic.home.arpa` if you prefer a DNS name. Create a private DNS record pointing to the VM and use that name for every browser, sensor and collector. Supply a lowercase fully qualified name without a scheme, port, path or trailing dot.
-- Optionally set `PANOPTIC_SENSOR_NET=192.168.50.0/24` for Windows sources. From this network Caddy allows only POST to `/api/v1/ingest` and `/api/v1/sensor/sync`. A host matching the admin range gets full network access, so choose the ranges carefully. Omit this line for admin access only.
+- Optionally set `PANOPTIC_SENSOR_NET=192.168.50.0/24` for Windows sources. From this network Caddy allows only POST to `/api/v1/ingest`, `/api/v1/sensor/sync`, `/api/v1/sensor/preflight`, `/api/v1/sensor/enroll`, `/api/v1/sensor/enrollment-status` and `/api/v1/sensor/check-in`. A host matching the admin range gets full network access, so choose the ranges carefully. Omit this line for admin access only.
 
 Private IPv4 ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and VPN addresses within `100.64.0.0/10` are supported. The proxy checks values on startup. Public and wildcard binds are unsupported.
 

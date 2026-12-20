@@ -1,5 +1,7 @@
 # Deploying process detections
 
+Using the official MSI with token enrollment? Choose [Endpoint rules](ENROLLMENT.md) for managed updates. This guide describes the separate optional native build.
+
 The **Deployments** page compares the policy Panoptic intends to deliver with the last report from a Windows sensor. Use the stock installation for [reviewed ZIP deployment](POLICIES.md#apply-manually-on-windows-11). Automatic delivery requires the [optional Windows build](../native/README.md) and a local administrator's opt-in. The stock MSI has no matching synchronization facility. Selecting a stock host leaves delivery pending indefinitely.
 
 ## Set up one test host

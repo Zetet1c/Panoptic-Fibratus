@@ -2,7 +2,7 @@
 
 ## Online snapshot
 
-Run from the installed checkout with Docker access after administrator setup. Use `sudo docker` if required. The bundled tool uses SQLite's online backup API and runs integrity and foreign key checks. It removes browser sessions from the copy. Investigation notes, session history and pin references are included. The optional HTTPS proxy’s private CA is stored separately in the portal volume. Preserve that volume or distribute a newly verified public root after recovery. The live database and active sessions remain untouched. Leave room in both the Docker data volume and backup destination for a full extra database.
+Run from the installed checkout with Docker access after administrator setup. Use `sudo docker` if required. The bundled tool uses SQLite's online backup API and runs integrity and foreign key checks. It removes browser sessions and revokes all enrollment grants in the copy. After restore, issue fresh tokens for new devices and review scoped choices before allowing managed sync. Investigation notes, session history and pin references are included. The optional HTTPS proxy’s private CA is stored separately in the portal volume. Preserve that volume or distribute a newly verified public root after recovery. The live database and active sessions remain untouched. Leave room in both the Docker data volume and backup destination for a full extra database.
 
 ```sh
 (

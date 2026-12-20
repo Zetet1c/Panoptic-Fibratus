@@ -1,5 +1,7 @@
 # Detection engineering
 
+**Endpoint rules** lists the 134 built-in defaults alongside published custom rules. Select a group or host to review configuration and apply scoped changes. See [managed enrollment](ENROLLMENT.md).
+
 Administrators and detection engineers can create revisions. Other console users can inspect and download saved YAML. Treat every rule, including upstream content, as a change to a security control. Review it before enabling it.
 
 1. Open **Detection rules → New rule**. Edit the starter in place or use **Import YAML** for a single local Fibratus 3.1.1 file. Import replaces the editor contents. Files are parsed by Panoptic only on validation or save.

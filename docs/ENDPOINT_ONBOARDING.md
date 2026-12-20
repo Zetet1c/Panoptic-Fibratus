@@ -1,5 +1,7 @@
 # Add a Windows endpoint
 
+For a stock Windows installation start with [Sensor enrollment](ENROLLMENT.md). This page covers the manual alternative.
+
 Use the production console and a Windows 11 test VM you administer. The demo cannot receive traffic. Panoptic provisions a receiver and displays a configuration fragment. You install it locally on Windows. Nothing on the endpoint changes when you click **Generate configuration**.
 
 ## 1. Establish the route
