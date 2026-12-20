@@ -1,0 +1,1074 @@
+{
+  "e3dace20-4962-4381-884e-40dcdde66626": {
+    "name": "File access to SAM database",
+    "description": "Identifies access to the Security Account Manager on-disk database.",
+    "technique": "T1003.002",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credentail_access_file_access_to_sam_database.yml"
+  },
+  "5b4130f8-bc73-4890-b5f6-b03cddc75a52": {
+    "name": "Credential Manager access via known tools",
+    "description": "Detects access to the Windows Credential Manager using built-in\nutilities such as vaultcmd.exe, cmdkey.exe, rundll32.exe, and\ncontrol.exe. Adversaries can abuse these native tools to enumerate\nor interact with stored credentials.",
+    "technique": "T1003.002",
+    "severity": "medium",
+    "protected": false,
+    "file": "credential_access_credential_manager_access_via_known_tools.yml"
+  },
+  "348bf896-2201-444f-b1c9-e957a1f063bf": {
+    "name": "LSASS access from unsigned executable",
+    "description": "Detects attempts by an unsigned process to access the Local Security Authority Subsystem Service (LSASS). \nAdversaries may try to dump credential information stored in the process memory of LSASS.",
+    "technique": "T1003.001",
+    "severity": "high",
+    "protected": true,
+    "file": "credential_access_lsass_access_from_unsigned_executable.yml"
+  },
+  "5d55c938-875e-49e1-ae53-fa196d4445eb": {
+    "name": "LSASS handle leak via Seclogon",
+    "description": "Identifies suspicious access to LSASS process from a callstack pointing to seclogon.dll that\nmay indicate an attempt to leak an LSASS handle via abusing the Secondary Logon service in \npreparation for credential access.",
+    "technique": "T1003.001",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_lsass_handle_leak_via_seclogon.yml"
+  },
+  "d325e426-f89a-4f7c-b655-3874dad07986": {
+    "name": "LSASS memory dump preparation via SilentProcessExit",
+    "description": "Adversaries may exploit the SilentProcessExit debugging technique to conduct\nLSASS memory dump via WerFault.exe (Windows Error Reporting) binary by creating\nspecific registry keys/values.\nWerFault.exe is a process known for dumping every crashing process. Attackers may\nexploit the WER service to evade defense mechanisms.\nThis method relies on a mechanism introduced in Windows 7 called Silent Process Exit,\nwhich provides the ability to trigger specific actions for a monitored process\neither when process terminates itself by calling ExitProcess(), or another process\nterminates it via the TerminateProcess() API.",
+    "technique": "T1003.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_lsass_memory_dump_preparation_via_silent_process_exit.yml"
+  },
+  "fd7ced77-4a95-4658-80f6-6b9d7b5e3777": {
+    "name": "LSASS memory dump via MiniDumpWriteDump",
+    "description": "Identifies access to the Local Security Authority Subsystem Service (LSASS) process to dump the\nmemory via MiniDumpWriteDump API.",
+    "technique": "T1003.001",
+    "severity": "high",
+    "protected": true,
+    "file": "credential_access_lsass_memory_dump_via_minidumpwritedump.yml"
+  },
+  "7b4a74e2-c7a7-4c1f-b2ce-0e0273c3add7": {
+    "name": "LSASS memory dump via Windows Error Reporting",
+    "description": "Adversaries may abuse Windows Error Reporting service to dump LSASS memory.\nThe ALPC protocol can send a message to report an exception on LSASS and\nconsequently cause WER to dump the memory of the LSASS process.",
+    "technique": "T1003.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_lsass_memory_dump_via_wer.yml"
+  },
+  "cdf3810a-4832-446a-ac9d-d108cf2e313c": {
+    "name": "LSASS process clone creation via reflection",
+    "description": "Identifies the creation of an LSASS clone process via RtlCreateProcessReflection API function.\nAdversaries can use this technique to dump credentials material from the LSASS fork and evade\ndefenses.",
+    "technique": "T1003.001",
+    "severity": "high",
+    "protected": true,
+    "file": "credential_access_lsass_process_clone_creation_via_reflection.yml"
+  },
+  "335795af-246b-483e-8657-09a30c102e63": {
+    "name": "Potential LSASS memory dump",
+    "description": "Detects attempts to dump the LSASS process memory to disk for credential\nextraction. LSASS (Local Security Authority Subsystem Service) stores\ncredential material in its process memory including NTLM hashes, Kerberos\ntickets. Adversaries who obtain a full or mini memory dump of LSASS process\ncan extract these credentials offline using tools such as Mimikatz, pypykatz,\nor Volatility.",
+    "technique": "T1003.001",
+    "severity": "critical",
+    "protected": false,
+    "file": "credential_access_potential_lsass_memory_dump.yml"
+  },
+  "b5b70c6d-e265-477e-bd62-b4d05089e2ab": {
+    "name": "Potential NTLM hash leak via MS Photos",
+    "description": "Detects a potential NTLM hash disclosure via abuse of the ms-photos: URI\nscheme with a UNC path parameter. An attacker can craft a specially formatted\nlink that, when opened, launches Microsoft Photos directly from a browser and\ntriggers outbound authentication, potentially leaking NTLM credentials.",
+    "technique": "T1187",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_potential_ntlm_hash_leak_via_ms_photos.yml"
+  },
+  "2217339b-19d0-45ac-9ec5-26b0a968bdf1": {
+    "name": "Potential NTLM hash leak via shortcut file",
+    "description": "Identifies potential NTLM hash leakage via malicious shortcut (.lnk) file processing.\nBy crafting a .lnk file with a default icon from shell32.dll and the target path pointing\nto a remote SMB-hosted binary file, the explorer.exe process will fetch the remote file to\nextract the icon from the PE resource directory, leading to NTLM hash leak.",
+    "technique": "T1187",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_potential_ntlm_hash_leak_via_shortcut_file.yml"
+  },
+  "2f326557-0291-4eb1-a87a-7a17b7d941cb": {
+    "name": "Registry access to SAM database",
+    "description": "Identifies access to the Security Account Manager registry hives.",
+    "technique": "T1003.002",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_registry_access_to_sam_database.yml"
+  },
+  "e3ce8d6f-c260-48d6-9398-3c1c71726297": {
+    "name": "Remote thread creation into LSASS",
+    "description": "Identifies the creation of a remote thread in LSASS (Local Security And Authority Subsystem Service)\nby untrusted or suspicious processes. This may indicate attempts to execute code inside the LSASS process\nin preparation for credential stealing.",
+    "technique": "T1003.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_remote_thread_creation_into_lsass.yml"
+  },
+  "466fae85-e319-490e-9989-a5850ebf7c33": {
+    "name": "Sensitive registry hive dump",
+    "description": "Identifies an attempt to dump a sensitive registry hive (SAM, SECURITY, or SYSTEM).\nAdversaries dump these hives to extract cached credentials, LSA secrets, and the SAM\ndatabase offline, commonly as a precursor to tools like secretsdump.py or mimikatz's\nlsadump module.",
+    "technique": "T1003.002",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_sensitive_registry_hive_dump.yml"
+  },
+  "a30c100e-28d0-4aa0-b98d-0d38025c2c29": {
+    "name": "Suspicious access to Active Directory domain database",
+    "description": "Detects suspicious access to the Active Directory domain database.\nAdversaries may attempt to access or create a copy of the Active Directory\ndomain database in order to steal credential information.",
+    "technique": "T1003.003",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_access_to_active_directory_domain_database.yml"
+  },
+  "d305fb15-6ad1-4d61-a84b-ada462f23a55": {
+    "name": "Suspicious access to Unattended Panther files",
+    "description": "Identifies suspicious to access to unattend.xml files where credentials\nare commonly stored within the Panther directory. Adversaries may search local\nfile systems and remote file shares for files containing insecurely stored credentials.",
+    "technique": "T1552.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_access_to_unattended_panther_files.yml"
+  },
+  "b1d5732a-5ad4-4cdd-8791-c22e34c591e5": {
+    "name": "Suspicious access to Windows DPAPI Master Keys",
+    "description": "Detects suspicious processes accessing the Windows Data Protection API Master keys\nwhich is a sign of potential credential stealing.\nDPAPI master keys are responsible for symmetric encryption of asymmetric private keys,\nusing a user or system secret as a significant contribution of entropy.\nDPAPI allows developers to encrypt keys using a symmetric key derived from the\nuser's logon secrets, or in the case of system encryption, using the system's\ndomain authentication secrets.",
+    "technique": "T1555.004",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_access_to_windows_dpapi_master_keys.yml"
+  },
+  "4ab688f7-94e2-481b-9c7f-c49f3a79a379": {
+    "name": "Suspicious access to Windows Credential Manager files",
+    "description": "Identifies suspicious processes trying to acquire credentials from the Windows Credential Manager.",
+    "technique": "T1555.004",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_access_to_windows_manager_files.yml"
+  },
+  "44400221-f98d-424a-9388-497c75b18924": {
+    "name": "Suspicious access to Windows Vault files",
+    "description": "Identifies attempts from adversaries to acquire credentials from Vault files.",
+    "technique": "T1555.004",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_access_to_windows_vault_files.yml"
+  },
+  "e5e95cbe-c8ab-418c-abe3-539d70a0b0af": {
+    "name": "Suspicious LSA secrets registry access",
+    "description": "Identifies access to LSA secrets by suspicious processes that access sensitive\nSECURITY registry hives associated with cached credentials and LSA secrets storage.\n\nThis behavior is commonly observed in credential dumping utilities attempting to\nextract plaintext secrets, service credentials, or cached domain credentials from\nthe Local Security Authority.",
+    "technique": "T1003.004",
+    "severity": "critical",
+    "protected": true,
+    "file": "credential_access_suspicious_lsa_secrets_registry_access.yml"
+  },
+  "40e59763-62c6-4ae7-8c8a-5d4167d3b4e9": {
+    "name": "Suspicious LSASS process access",
+    "description": "Identifies processes requesting high-privilege access to the\nLocal Security Authority Subsystem Service (LSASS) process\nusing access rights commonly required to read process memory,\nduplicate handles, or create process clone for dumping the\ncredentials material.",
+    "technique": "T1003.001",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_suspicious_lsass_process_access.yml"
+  },
+  "2c74f176-9a95-4344-a1aa-15aa06e16919": {
+    "name": "Suspicious security package DLL loaded",
+    "description": "Attackers can abuse Windows Security Support Provider and Authentication Packages to\ndynamically inject a Security Package into the Local Security Authority Subsystem Service\nprocess to intercept all logon passwords.",
+    "technique": "T1003.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_suspicious_security_package_loaded_by_lsass.yml"
+  },
+  "64af2e2e-2309-4079-9c0f-985f1dd930f5": {
+    "name": "Suspicious Vault client DLL load",
+    "description": "Identifies loading of the Vault client DLL by an unusual process. Adversaries can abuse the functions provided \nby the Credential Vault Client Library to enumerate or harvest saved credentials.",
+    "technique": "T1555.004",
+    "severity": "high",
+    "protected": false,
+    "file": "credential_access_suspicious_vault_client_dll_load.yml"
+  },
+  "90f5c1bd-abd6-4d1b-94e0-229f04473d60": {
+    "name": "Unusual access to SSH keys",
+    "description": "Identifies access by unusual process to saved SSH keys.",
+    "technique": "T1552.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_unusual_access_to_ssh_keys.yml"
+  },
+  "9d889b2b-ca13-4a04-8919-ff1151f23a71": {
+    "name": "Unusual access to Web Browser Credential stores",
+    "description": "Identifies access to Web Browser Credential stores by unusual processes.",
+    "technique": "T1555.003",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_unusual_access_to_web_browser_credential_stores.yml"
+  },
+  "9d94062f-2cf3-407c-bd65-4072fe4b167f": {
+    "name": "Unusual access to Windows Credential history files",
+    "description": "Detects unusual accesses to the Windows Credential history file.\nThe CREDHIST file contains all previous password-linked master key hashes used by\nDPAPI to protect secrets on the device. Adversaries may obtain credentials\nfrom the Windows Credentials Manager.",
+    "technique": "T1555.004",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "credential_access_unusual_access_to_windows_credential_history.yml"
+  },
+  "3d56281e-9608-4a70-b7b7-7651ccd3752b": {
+    "name": "Activation Context memory section hijacking",
+    "description": "Detects abuses of a legitimate Windows feature present in most processes\ncalled Activation Contexts with the objective of loading an arbitrary DLL\ninto signed executables.\nAdversaries can unmap the legitimate read-only memory section view backing\nthe process Activation Context, then map a new pagefile-backed section at\nthe exact same base address containing a malicious Activation Context.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_activation_context_memory_section_hijacking.yml"
+  },
+  "24f48f6c-9d97-498d-badc-65e179d19599": {
+    "name": "Activity from unhooked NTDLL module",
+    "description": "Detects suspicious activity originating from an unhooked or manually mapped copy of NTDLL loaded\ninto a process. This behavior is commonly associated with defense evasion frameworks that bypass\nuser-mode API hooks implemented by security products.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_activity_from_unhooked_ntdll_module.yml"
+  },
+  "9319fafd-b7dc-4d85-b41a-54a8d4f1ab18": {
+    "name": "AppDomain Manager injection via CLR search order hijacking",
+    "description": "Adversaries may execute their own malicious payloads by hijacking how the .NET AppDomainManager loads assemblies. \nThe .NET framework uses the AppDomainManager class to create and manage one or more isolated runtime environments \n(called application domains) inside a process to host the execution of .NET applications. Assemblies may be loaded \ninto an application domain as executable code.\n\nAdversaries can abuse the CLR search order to load the malicious assembly from a writable directory by\nsimply following the assembly file naming conventions and ensuring the .NET LOBIN is executed with the\nright environment variables set.",
+    "technique": "T1574.014",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_appdomain_manager_injection_via_clr_search_order_hijacking.yml"
+  },
+  "fa439e69-2a73-49f9-8385-0e7f801f67db": {
+    "name": "BindFlt DLL loaded by an unusual process",
+    "description": "Detects the loading of bindfltapi.dll, bindflt.dll, or bindlink.dll DLL family that\nrepresents user-mode API surface of the Windows Bind Filter driver (bindflt.sys)\nby processes outside the known legitimate consumer set. The Bind Filter driver allows\nadministrator-level callers to create transparent, application-invisible redirections\nfrom a virtual file system path to an arbitrary local or remote backing path.\nWhile legitimately used by WSL2, Windows Containers, Windows Sandbox, Hyper-V, and\nMSIX packaging, this capability has been weaponised in multiple public tools to perform\nEDR and AV evasion.",
+    "technique": "T1574",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_bindflt_dll_loaded_by_an_unusual_process.yml"
+  },
+  "450aee38-e8cf-47bc-8315-d16b13d740cb": {
+    "name": "CldApi DLL loaded by an unusual process",
+    "description": "Detects the loading of cldapi.dll (Cloud Filter API) by processes other than\nthose legitimately associated with Windows Cloud Files infrastructure and OneDrive\nsync functionality. Adversaries may abuse the Cloud Filter API to hijack execution\nflow and evade defenses, for example by exploiting BindLink or redirector mechanisms\nto sideload malicious code into trusted processes or redirect file system operations.",
+    "technique": "T1574",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_cldapi_dll_loaded_by_an_unusual_process.yml"
+  },
+  "692d3143-e1fb-4dab-8c9c-3109ff80ec85": {
+    "name": "Clear Eventlog",
+    "description": "Identifies attempts to clear Windows event log stores. Adversaries attempt to evade detection or \ndestroy forensic evidence on a system to cover their trails and slow down incident response.",
+    "technique": "T1070.001",
+    "severity": "medium",
+    "protected": false,
+    "file": "defense_evasion_clear_eventlog.yml"
+  },
+  "b77914b8-9e91-46ab-8f52-342a2848c59e": {
+    "name": "Direct disk device access",
+    "description": "Detects direct access to raw disk devices or volumes by user-mode processes,\nbypassing the Windows filesystem layer. Attackers abuse raw disk handles to\nread partition structures, extract volume data, or wipe MBR/VBR without\ntriggering standard file-level auditing, making it a common primitive in\ndata destruction malware, ransomware, pre-encryption volume enumeration,\nand stealthy credential harvesting tools that read NTFS structures directly.",
+    "technique": "T1006",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_direct_disk_device_access.yml"
+  },
+  "e1ee3912-ad7c-4acb-80f4-84db87e54d5e": {
+    "name": "DLL loaded via APC queue",
+    "description": "Identifies loading of a DLL with a callstack originating from the thread\nalertable state that led to the execution of an APC routine. This may be\nindicative of sleep obfuscation or process injection attempt.",
+    "technique": "T1055",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "defense_evasion_dll_loaded_via_apc_queue.yml"
+  },
+  "c7f46d0a-10b2-421a-b33c-f4df79599f2e": {
+    "name": "DLL loaded via a callback function",
+    "description": "Identifies module proxying as a method to conceal suspicious callstacks. Adversaries use module proxying\nthe hide the origin of the LoadLibrary call from the callstack by loading the library from the callback\nfunction.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_dll_loaded_via_callback_function.yml"
+  },
+  "56739eda-210f-4a30-a114-d55ca60976df": {
+    "name": "DLL loaded via LdrpKernel32 overwrite",
+    "description": "Detects attempts to bypass the standard NTDLL bootstrap process by loading a malicious DLL early through hijacking. \nThe malicious DLL, containing attacker-controlled code, is loaded in place of the legitimate kernel32 DLL.",
+    "technique": "T1574.001",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_dll_loaded_via_ldrpkernel32_overwrite.yml"
+  },
+  "80798e2c-6c37-472b-936c-1d2d6b95ff3c": {
+    "name": "DLL Side-Loading via a copied binary",
+    "description": "Identifies when a binary is copied to a directory and shortly followed\nby the loading of an unsigned DLL from the same directory. Adversaries may\nopt for moving legitimate signed binaries to a random directory and use them\nto side-load a malicious library.",
+    "technique": "T1574.002",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "defense_evasion_dll_sideloading_via_copied_binary.yml"
+  },
+  "d808175d-c4f8-459d-b17f-ca9a88890c04": {
+    "name": "DLL Side-Loading via Microsoft Office dropped file",
+    "description": "Identifies Microsoft Office process creating a DLL or other variant of an executable object which\nis later loaded by a trusted binary. Adversaries may exploit this behavior by delivering malicious \nmodules via Microsoft Office documents.",
+    "technique": "T1574.002",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_dll_sideloading_via_microsoft_office_dropped_file.yml"
+  },
+  "34be8bd1-1143-4fa8-bed4-ae2566b1394a": {
+    "name": ".NET assembly loaded by unmanaged process",
+    "description": "Identifies the loading of the .NET assembly by an unmanaged process. Adversaries can load the CLR runtime\ninside unmanaged process and execute the assembly via the ICLRRuntimeHost::ExecuteInDefaultAppDomain method.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_dotnet_assembly_loaded_by_unmanaged_process.yml"
+  },
+  "65deda38-9b1d-42a0-9f40-a68903e81b49": {
+    "name": "Hidden registry key creation",
+    "description": "Identifies the creation of a hidden registry key. Adversaries can utilize the\nnative NtSetValueKey API to create a hidden registry key and conceal payloads\nor commands used to maintain persistence.",
+    "technique": "T1112",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_hidden_registry_key_creation.yml"
+  },
+  "ce8de3d0-0768-41a7-bab9-4eca27ed1e3c": {
+    "name": "Image load via NTFS transaction",
+    "description": "Identifies image loading of a file written to disk via NTFS transaction. Adversaries may exploit \nthe transactional API to execute code in the address space of the running process without committing \nthe code to disk.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_image_load_via_ntfs_transaction.yml"
+  },
+  "193ebf2f-e365-4f57-a639-275b7cdf0319": {
+    "name": "Potential injection via .NET debugging",
+    "description": "Identifies creation of a process on behalf of the CLR debugging facility which may\nbe indicative of code injection. The CLR interface utilizes the OpenVirtualProcess\nmethod to attach the debugger to the remote process.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_potential_injection_via_dotnet_debugging.yml"
+  },
+  "b000955d-90df-44eb-8e32-8269d395f0ef": {
+    "name": "Potential NTDLL unhooking via file mapping",
+    "description": "Identifies processes that map a fresh image view of NTDLL.dll\nfrom disk, a behavior commonly associated with user-mode API\nunhooking. Malware often remaps the original NTDLL image to\nrestore pristine code sections and bypass user-mode security\nhooks placed by EDRs or AMSI.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_potential_ntdll_unhooking_via_file_mapping.yml"
+  },
+  "4d91ae23-ba4f-44a1-9952-a7e634d39ceb": {
+    "name": "Potential operation evasion via direct syscall",
+    "description": "Identifies processes invoking system operations via direct syscalls.\nAdversaries and offensive tooling use this technique to evade user-mode\nAPI hooks placed by EDR/AV products, since hooks typically instrument\nthe ntdll.dll wrapper functions rather than the kernel syscall dispatch\nitself.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_potential_operation_evasion_via_direct_syscall.yml"
+  },
+  "7a918532-12d1-4aa2-8c46-8769c67cac07": {
+    "name": "Potential process creation via shellcode",
+    "description": "Identifies the creation of a process with stack frames originating from floating memory area while \ninvoking commonly used Windows API functions like WinExec. This behavior is a typical indicator of \ncode injection employing offensive shellcode maneuvering.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_potential_process_creation_via_shellcode.yml"
+  },
+  "8e4182f3-02e7-4e95-afc3-93d18c9a9c09": {
+    "name": "Potential process injection via tainted memory section",
+    "description": "Identifies potential process injection when the adversary creates and maps a memory\nsection with RW protection rights followed by mapping of the same memory section in\nthe remote process with RX protection.\nBy definition, the mapped view in the target process mirrors the content of the local\nprocess address space. The attacker can poison the local section memory with shellcode\nand execute it in the context of the remote process.",
+    "technique": "T1055",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_potential_process_injection_via_tainted_memory_section.yml"
+  },
+  "3e915273-5ea0-4576-afc9-b018e2d53545": {
+    "name": "Potential shellcode execution via ETW logger thread",
+    "description": "Adversaries may employ the undocumented EtwpCreateEtwThread function to execute shellcode \nwithin the local process address space.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_potential_shellcode_execution_via_etw_logger_thread.yml"
+  },
+  "0100c5ce-3cdf-4701-8253-6c33bb48eabf": {
+    "name": "Potential shellcode injection via Windows Debugging API",
+    "description": "Identifies shellcode injection using the Windows Debugging API and shared memory section.\nAttackers avoid writing and reading remote memory directly, instead employ context manipulation\nto force the target process to load and execute the payload itself via shared file mapping.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_potential_shellcode_injection_via_windows_debugging_api.yml"
+  },
+  "8b9f6d47-e9ba-4b3a-9da2-d7bf27e08ca9": {
+    "name": "Potential thread execution hijacking",
+    "description": "Adversaries may inject malicious code into hijacked processes in order to evade process-based\ndefenses as well as possibly elevate privileges. Thread Execution Hijacking is a method of\nexecuting arbitrary code in the address space of a separate live process.\n\nThis is very similar to Process Hollowing but targets an existing process rather than creating\na process in a suspended state.\n\nRunning code in the context of another process may allow access to the process's memory,\nsystem/network resources, and possibly elevated privileges. Execution via Thread Execution\nHijacking may also evade detection from security products since the execution is masked under\na legitimate process.",
+    "technique": "T1055.003",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_potential_thread_execution_hijacking.yml"
+  },
+  "f85d1e80-49ec-4bbe-9bf5-7e2a3a8a7319": {
+    "name": "Process creation from a stomped module",
+    "description": "Identifies the creation of the process from the parent where the call stack\nexhibits suspicious memory properties. The pattern is typical of stomped module\ntechniques such as DLL-hollowing or other forms of in-memory code injection where\nan attacker overwrites or maps shellcode into legitimate system modules to hide\nmalicious payloads.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_process_creation_from_stomped_module.yml"
+  },
+  "79627d37-0796-4fe9-afc2-06b9b41563e3": {
+    "name": "Process creation via direct syscall",
+    "description": "Identifies process creation initiated via direct system call, a technique\ncommonly used by malware to bypass user-mode API hooks and evade security\nmonitoring.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_process_creation_via_direct_syscall.yml"
+  },
+  "eb34cf6e-ccc3-4bce-bbcf-013720640a28": {
+    "name": "Process creation via NTFS transaction",
+    "description": "Adversaries may inject malicious code into process by abusing NTFS transactions\nto avoid writing the final executable image to disk. Attackers exploit TxF API\nand low-level process creation internals to evade traditional file-based detection.",
+    "technique": "T1055.013",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_process_creation_via_ntfs_transaction.yml"
+  },
+  "2a3fbae8-5e8c-4b71-b9da-56c3958c0d53": {
+    "name": "Process execution from hollowed memory section",
+    "description": "Adversaries may inject malicious code into suspended and hollowed processes in order to\nevade process-based defenses. Process hollowing is a method of executing arbitrary code\nin the address space of a separate live process.",
+    "technique": "T1055.012",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_process_execution_from_hollowed_memory_section.yml"
+  },
+  "6e4cc918-a30e-4167-ba26-6356d6384f30": {
+    "name": "Process execution from remote memory section",
+    "description": "Detects execution of a process image originating from a memory section\nmapped without a backing file, a strong indicator of advanced process\ninjection techniques such as ghostly hollowing. In this pattern, a malicious\nimage is mapped directly into memory, loaded into a remote process, and\nsubsequently executed without ever being written to disk.\nThis allows attackers to evade file-based detection and forensic recovery.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_process_execution_from_remote_memory_section.yml"
+  },
+  "0f0da517-b22c-4d14-9adc-36baeb621cf7": {
+    "name": "Process execution from a self-deleting binary",
+    "description": "Identifies the execution of the process from a self-deleting binary. The attackers can\nabuse undocumented API functions to create a process from a file-backed section. The file \nis put into a delete-pending state allowing the attacker to bypass kernel callback controls\nby closing the handle to the file before the main thread is spawned.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_process_execution_from_self_deleting_binary.yml"
+  },
+  "eb51aad3-f2ce-4f5a-b8f1-4cfb8d0d141e": {
+    "name": "Process spawned from unusual directory",
+    "description": "Detects executions of common utilities or build tools when those binaries\nare launched from suspicious default Windows directories. Attackers often\nplace well-known system binaries beside malicious payloads or abuse proxy\nbinaries from unexpected paths to evade defenses.",
+    "technique": "T1218",
+    "severity": "medium",
+    "protected": true,
+    "file": "defense_evasion_process_spawned_from_unusual_directory.yml"
+  },
+  "9a2c7b40-4e5f-4edf-b02e-79cd33c9a137": {
+    "name": "Process spawned via remote thread",
+    "description": "Identifies the creation of a process with the parent call stack not\nrevealing normal API functions for process creation. This may be a\nsign of process injection.",
+    "technique": "T1055",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_process_spawned_via_remote_thread.yml"
+  },
+  "128f5254-67c9-43ac-b901-18b3731b1d0b": {
+    "name": "Regsvr32 scriptlet execution",
+    "description": "Identifies the execution of a scriptlet file by regsvr32.exe process. regsvr32.exe\nallows attackers to run arbitrary scripts to proxy execution of malicious code.",
+    "technique": "T1218.010",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "defense_evasion_regsvr32_scriptlet_execution.yml"
+  },
+  "f7b2c9d3-99e7-41d5-bb4a-6ea1a5f7f9e2": {
+    "name": "Suspicious access to the hosts file",
+    "description": "Identifies suspicious process accessing the Windows hosts file for potential tampering. Adversaries can hijack the hosts files to block traffic to download/update servers or redirect the traffic to arbitrary servers under their control.",
+    "technique": "T1562.001",
+    "severity": "medium",
+    "protected": true,
+    "file": "defense_evasion_suspicious_access_to_the_hosts_file.yml"
+  },
+  "2c5d3663-3e76-4cba-bd72-178757112f2c": {
+    "name": "Suspicious activity from a reflected process",
+    "description": "Detects the execution of a process clone via RtlCreateProcessReflection\nfollowed by network activity or loading of common networking DLLs.\nThis behaviour may indicate that an attacker is abusing process reflection\nfor shellcode injection.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_activity_from_reflected_process.yml"
+  },
+  "0c71dd48-d238-41bb-9c7e-9ba804e888de": {
+    "name": "Suspicious child spawned via reflected process",
+    "description": "Identifies the creation of a child via the clone process by employing the\nRtlCreateProcessReflection or RtlCloneUserProcess API.\nThis behaviour represents a potential Dirty Vanity process injection.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_child_spawned_via_reflected_process.yml"
+  },
+  "b06653fb-227e-4e63-9a69-55a5a90c79e5": {
+    "name": "Suspicious DLL loaded via memory section mapping",
+    "description": "Identifies the mapping of a memory section with RX protection followed by unsigned DLL loading.\nAdversaries may inject dynamic-link libraries (DLLs) into processes in order to evade process-based defenses\nas well as possibly elevate privileges. DLL injection is a method of executing arbitrary code in the address\nspace of a separate live process.",
+    "technique": "T1055.001",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_suspicious_dll_loaded_via_memory_section_mapping.yml"
+  },
+  "4ec64ac2-851d-41b4-b7d2-910c21de334d": {
+    "name": "Suspicious HTML Application script execution",
+    "description": "Identifies the execution of scripts via Microsoft HTML Application Host interpreter. Adversaries \ncan proxy the execution of arbitrary script code through a trusted, signed utility to evade defenses.",
+    "technique": "T1218.005",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_html_application_script_execution.yml"
+  },
+  "f9306355-1f5f-4a06-9779-195aa681db80": {
+    "name": "Suspicious object symbolic link creation",
+    "description": "Identifies the creation of the object symbolic link inside the object manager namespace\nby untrusted or unusual processes.\nAdversaries may exploit object symbolic links to trick system processes into executing\nmalicious payloads.",
+    "technique": "T1211",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_suspicious_object_symbolic_link_creation.yml"
+  },
+  "a778295a-02f1-42d9-9c20-78346a7bc2c6": {
+    "name": "Suspicious protected process execution",
+    "description": "Identifies unprivileged process spawning a child with protected integrity level. This \nindicates an unusual behavior that is often associated with attempts to tamper with or \nfreeze endpoint protection components.",
+    "technique": "T1562.001",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_protected_process_execution.yml"
+  },
+  "71a7ba01-a7a9-428a-8704-72b200f9b43c": {
+    "name": "Suspicious virtual path redirection via bind filter",
+    "description": "Detects attempts to open files or directories under security software parent paths\nwhere the calling thread's stack shows active use of the Bind Filter API\n(BfSetupFilter) or Cloud Filter API (CfRegisterSyncRoot) routed through a kernel\nDeviceIoControlFile call. This combination is the precise behavioural fingerprint\nof EDR redirection attacks, which enumerate and mirror subdirectories under parent\ndirectories such as Program Files or ProgramData to construct bind link loops that\nblind security products without disrupting other software.",
+    "technique": "T1562.001",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_virtual_path_redirection_via_bind_filter.yml"
+  },
+  "92fdbbea-e177-494e-8a6a-d8b055daf0e9": {
+    "name": "Suspicious Windows Defender exclusions registry modification",
+    "description": "Identifies the modification of the Windows Defender process, path, or IP address registry key exclusions \nby suspicious processes. Adversaries may alter the Windows Defender exclusions to bypass defenses.",
+    "technique": "T1562.001",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_suspicious_windows_defender_exclusions_registry_modification.yml"
+  },
+  "65136b30-14ae-46dd-b8e5-9dfa99690d74": {
+    "name": "Suspicious XSL script execution",
+    "description": "Identifies a suspicious execution of XSL script via Windows Management Instrumentation command line tool or XSL\ntransformation utility. Adversaries may bypass application control and obscure the execution of code by embedding \nscripts inside XSL files. Extensible Stylesheet Language (XSL) files are commonly used to describe the processing \nand rendering of data within XML files.",
+    "technique": "T1220",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_suspicious_xsl_script_execution.yml"
+  },
+  "43d76718-cc46-485e-8f47-996eb7a9f83b": {
+    "name": "System Binary Proxy Execution via Rundll32",
+    "description": "Detects the execution of rundll32.exe process with suspicious command line\nfollowed by the creation of a possibly malicious child process.\nAdversaries may abuse rundll32.exe to proxy execution of malicious code.\nUsing rundll32.exe, vice executing directly may avoid triggering security\ntools that may not monitor execution of the rundll32.exe process because of\nallowlists or false positives from normal operations.",
+    "technique": "T1218.011",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "defense_evasion_system_binary_proxy_execution_via_rundll32.yml"
+  },
+  "9e52cd07-b07a-4f2b-b326-cad8524401c8": {
+    "name": "Thread context manipulation from exception handler",
+    "description": "Identifies attempts to manipulate thread context from inside the exception handler.\nAttackers can hijack execution as part of stealthy process injection or patchless\nAMSI bypass techniques.",
+    "technique": "T1055",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_thread_context_manipulation_from_exception_handler.yml"
+  },
+  "f8219274-ee68-416b-8489-4d2e635c7844": {
+    "name": "Thread context set from unbacked memory",
+    "description": "Identifies manipulation of the thread context from unbacked memory region. This may be\nindicative of process injection.",
+    "technique": "T1055",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "defense_evasion_thread_context_set_from_unbacked_memory.yml"
+  },
+  "21bdd944-3bda-464b-9a72-58fd37ba9163": {
+    "name": "Unsigned DLL injection via remote thread",
+    "description": "Identifies unsigned DLL injection via remote thread creation.\nAdversaries may inject dynamic-link libraries (DLLs) into processes in order to evade process-based defenses\nas well as possibly elevate privileges. DLL injection is a method of executing arbitrary code in the address\nspace of a separate live process.",
+    "technique": "T1055.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "defense_evasion_unsigned_dll_injection_via_remote_thread.yml"
+  },
+  "57372a7a-7f7a-4202-80a7-12888589414a": {
+    "name": "Untrusted DLL loaded from unusual directory",
+    "description": "Identifies trusted, digitally signed executables loading unsigned or untrusted\nDynamic Link Libraries (DLLs) from user-writable or otherwise uncommon filesystem\nlocations.\nAdversaries frequently abuse these directories to stage malicious libraries that\nare subsequently loaded by legitimate applications, allowing arbitrary code to\nexecute within the context of a trusted process while reducing the likelihood of\ndetection.",
+    "technique": "T1574",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_untrusted_dll_loaded_from_unusual_directory.yml"
+  },
+  "c9b93fbc-8845-4f39-a74b-26862615432c": {
+    "name": "Windows Defender driver unloading",
+    "description": "Detects the unloading of Windows Defender kernel-mode drivers, such as WdFilter.sys or WdBoot.sys,\nwhich may indicate an attempt to impair or disable antivirus protections. \nAdversaries may unload these drivers to bypass or disable real-time scanning, file system filtering, \nor ELAM (Early Launch Anti-Malware) protections. Legitimate driver unloads are rare and should be \ninvestigated to rule out malicious tampering or post-exploitation activity.",
+    "technique": "T1562.001",
+    "severity": "high",
+    "protected": false,
+    "file": "defense_evasion_windows_defender_driver_unloading.yml"
+  },
+  "47ad962b-be0f-44f8-9467-34109f41e5ff": {
+    "name": "Windows Defender protection tampering via registry",
+    "description": "Detects suspicious processes modifying Windows Defender configuration settings via registry \nto disable protection features.",
+    "technique": "T1562.001",
+    "severity": "high",
+    "protected": true,
+    "file": "defense_evasion_windows_defender_protection_tampering_via_registry.yml"
+  },
+  "a0e3db54-41e5-4ece-bcd4-4b45eae868cb": {
+    "name": "Embedded executable file run via shortcut",
+    "description": "Identifies execution of an embedded executable extracted from a shortcut\n(.lnk) file via script or command interpreters, a technique commonly used\nto deliver and launch payloads through malicious links.",
+    "technique": "T1204.002",
+    "severity": "high",
+    "protected": true,
+    "file": "execution_embedded_executable_file_run_via_shortcut.yml"
+  },
+  "2d94a68b-03fe-4ece-9a99-f4de8ff7261d": {
+    "name": "Embedded script execution via shortcut file",
+    "description": "Detects execution of embedded scripts delivered via Windows shortcut (.lnk) files.\nAdversaries can exploit the attack chain where a shortcut file is accessed by a\nscripting or command interpreter, followed by the creation of a payload in\nuser-writable locations and the subsequent execution of a script.",
+    "technique": "T1204.002",
+    "severity": "high",
+    "protected": true,
+    "file": "execution_embedded_script_execution_via_shortcut_file.yml"
+  },
+  "e4f373a0-1fe3-42a5-bca6-b465e930713f": {
+    "name": "Process execution from compressed file via Explorer",
+    "description": "Detects child processes commonly used for code execution that are spawned\nfrom compressed files when initiated from Windows Explorer. Adversaries can\nleverage archives to deliver malicious executables and scripts for execution.",
+    "technique": "T1204.002",
+    "severity": "high",
+    "protected": true,
+    "file": "execution_process_execution_from_compressed_file_via_explorer.yml"
+  },
+  "2d7c76e9-1e59-4413-9ff3-624b9d71e6d0": {
+    "name": "Suspicious MSHTA execution via HTML smuggling",
+    "description": "Identifies suspicious execution of mshta process initiated by a web browser as\npart of an HTML smuggling attack chain.\nThis behavior is strongly associated with multi-stage malware delivery and execution\nvia phishing-driven HTML smuggling.",
+    "technique": "T1204.001",
+    "severity": "high",
+    "protected": true,
+    "file": "execution_suspicious_mshta_execution_via_html_smuggling.yml"
+  },
+  "74062a54-b886-4b90-bf33-24f2c1732f2c": {
+    "name": "Suspicious process execution from archive via shortcut file",
+    "description": "Detects suspicious process execution triggered by a shortcut (.lnk) file\nextracted from an archive. Adversaries can employ in user-execution attacks\nwhere malicious payloads are hidden inside archives and launched via decoy\nshortcut files to evade detection.",
+    "technique": "T1204.002",
+    "severity": "high",
+    "protected": true,
+    "file": "execution_suspicious_process_execution_from_archive_via_shortcut_file.yml"
+  },
+  "5fc4bf43-fbb6-4a78-a2cc-1fe9138bd3c2": {
+    "name": "Clickfix phishing via browser dialog box",
+    "description": "Identifies a ClickFix-style social-engineering phishing attempt and its FileFix evolution\nwhere a web page coerces a user into interacting with a trusted File Explorer address bar so\nthat a clipboard-pasted value executes a command on the host. Attackers use convincing browser\nlures (fake CAPTCHAs, shared-file prompts, account-suspension pages, etc.) to cause the browser\nto open a native dialog or explorer window and simultaneously place a malicious command\non the clipboard. When the user pastes that content into the trusted UI it runs with\ntheir privileges, often bypassing Mark-Of-The-Web checks and many automated protections.",
+    "technique": "T1566",
+    "severity": "high",
+    "protected": true,
+    "file": "initial_access_clickfix_phishing_via_browser_dialog_box.yml"
+  },
+  "fffcce75-2427-406e-9597-1f49b0c9ad5b": {
+    "name": "Executable file creation from a macro-enabled Microsoft Office document",
+    "description": "Identifies the Microsoft Office process writing an executable file type and\nthe call stack reveals the file creation was originated from the Microsoft\nVisual Basic for Applications module. This may be an indicator of initial\naccess using malicious macro-enabled documents.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_executable_file_creation_from_macro_enabled_microsoft_office_document.yml"
+  },
+  "a10ebe66-1b55-4005-a374-840f1e2933a3": {
+    "name": "Execution via Microsoft Office process",
+    "description": "Identifies the execution of the file dropped by Microsoft Office process.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_execution_via_microsoft_office_process.yml"
+  },
+  "845404de-df6f-472f-bd74-72148a7f5166": {
+    "name": "Macro execution via script interpreter",
+    "description": "Identifies the execution of the Windows scripting interpreter spawning\na Microsoft Office process to execute suspicious Visual Basic macro.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_macro_execution_via_script_interpreter.yml"
+  },
+  "bf3ea547-1470-4bcc-9945-3b495d962c2c": {
+    "name": "Microsoft Office file execution via script interpreter",
+    "description": "Identifies the execution via Windows script interpreter of the executable file written \nby the Microsoft Office process.",
+    "technique": "T1566.001",
+    "severity": "high",
+    "protected": true,
+    "file": "initial_access_microsoft_office_file_execution_via_script_interpreter.yml"
+  },
+  "50f6efa2-4d7b-4fb7-b1a9-65c3a24d9152": {
+    "name": "Microsoft Office file execution via WMI",
+    "description": "Identifies the execution via Windows Management Instrumentation (WMI) of the binary file written \nby the Microsoft Office process. Attackers can exploit WMI to silently execute malicious code.",
+    "technique": "T1566.001",
+    "severity": "high",
+    "protected": true,
+    "file": "initial_access_microsoft_office_file_execution_via_wmi.yml"
+  },
+  "ffe1fc54-2893-4760-ab50-51a83bd71d13": {
+    "name": "Potential ClickFix infection chain",
+    "description": "Identifies the execution of the process via the Run command dialog box, Windows Console shortuct,\nor Explorer address bar followed by spawning of the potential infostealer process.\nThis could be indicative of the ClickFix deceptive tactic used by attackers to lure victims into\nexecuting malicious commands under the guise of meeting pages or CAPTCHAs.",
+    "technique": "T1566",
+    "severity": "high",
+    "protected": true,
+    "file": "initial_access_potential_clickfix_infection_chain.yml"
+  },
+  "47521206-e19d-4608-9dbc-dc3a1df99db5": {
+    "name": "Process spawned from macro-enabled Microsoft Office document",
+    "description": "Identifies the execution of the child process spawned by Microsoft\nOffice parent process where the call stack contains the Visual Basic\nfor Applications modules or suspicious symbols. This is a strong\nindicative of the presence of a weaponized macro-enabled document.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_process_spawned_from_macro_enabled_microsoft_office_document.yml"
+  },
+  "5868518c-2a83-4b26-ad4b-f14f0b85e744": {
+    "name": "Suspicious DLL loaded by Microsoft Office process",
+    "description": "Identifies loading of recently dropped DLL by Microsoft Office process.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_suspicious_dll_loaded_by_microsoft_office_process.yml"
+  },
+  "cc3f0bbe-ec53-40a7-9eed-f0a8a3f7d7fa": {
+    "name": "Suspicious execution via WMI from a Microsoft Office process",
+    "description": "Identifies a suspicious process execution via Windows Management Instrumentation (WMI)\noriginated from the Microsoft Office process loading an unusual WMI DLL. This technique\ncan indicate code execution evading traditional parent/child processes spawned from Microsoft \nOffice products.",
+    "technique": "T1566.001",
+    "severity": "high",
+    "protected": false,
+    "file": "initial_access_suspicious_execution_via_wmi_from_microsoft_office_process.yml"
+  },
+  "b93b5203-78da-4ffa-9b9d-4bd50b3eca1c": {
+    "name": "Suspicious file delivery via HTML smuggling",
+    "description": "Detects suspicious file delivery via HTML smuggling, a phishing technique \nwhere malicious payloads are embedded inside HTML files and reconstructed \non the victim system using browser-side JavaScript.\nAdversaries abuse spearphishing attachments for initial access while bypassing\ntraditional email and network-based security controls.",
+    "technique": "T1566.001",
+    "severity": "high",
+    "protected": true,
+    "file": "initial_access_suspicious_file_delivery_via_html_smuggling.yml"
+  },
+  "47368d49-1192-4059-9c55-6bbc4fd1a73a": {
+    "name": "Suspicious Microsoft Office embedded object",
+    "description": "Identifies Microsoft Office processes dropping a file with suspicious\nextension and with the call stack indicating operations to save or load\nthe file from an embedded OLE object.",
+    "technique": "T1566.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "initial_access_suspicious_microsoft_office_embedded_object.yml"
+  },
+  "e8747023-1cec-4549-b4ac-d272f10bef90": {
+    "name": "DLL loading of a file transferred over SMB",
+    "description": "Identifies the loading of an unsigned or untrusted DLL shortly after it has\nbeen dropped to disk via an SMB file transfer. This behavior is indicative\nof lateral movement techniques where an attacker transfers a malicious library\nover an administrative SMB share and immediately executes it on the remote host.",
+    "technique": "T1021.002",
+    "severity": "high",
+    "protected": false,
+    "file": "lateral_movement_dll_loading_of_a_file_transferred_over_smb.yml"
+  },
+  "04021379-a498-4ad0-ab46-62b2ed891e51": {
+    "name": "Execution of a file transferred over SMB",
+    "description": "Identifies the execution of the binary file that was transferred over SMB.\nThis pattern is characteristic of lateral movement via admin shares (C$,\nADMIN$) followed by remote service creation or remote command execution,\nas used by PsExec-style tools, Impacket's psexec/smbexec/atexec, and\ncommodity ransomware/backdoor deployment via SMB.",
+    "technique": "T1021.002",
+    "severity": "high",
+    "protected": false,
+    "file": "lateral_movement_execution_of_a_file_transferred_over_smb.yml"
+  },
+  "3e29da58-0fc4-44c0-91c0-0dfc6af87e9d": {
+    "name": "Executable file dropped by an unsigned service DLL",
+    "description": "Identifies the loading of an unsigned DLL by svchost process followed by creating an\nexecutable file. Adversaries may rely on Windows Services to repeatedly execute malicious \npayloads as part of persistence.",
+    "technique": "T1543.003",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_executable_file_dropped_by_unsigned_service_dll.yml"
+  },
+  "bfa83754-3730-4c46-a0fd-cc71365f64df": {
+    "name": "Hidden local account creation",
+    "description": "Identifies the creation of a hidden local account. Adversaries can create hidden accounts by\nappending the dollar sign to the account name. This technique renders the account name hidden\nto user enumeration tools such as `net user` and effectively bypasses detections.",
+    "technique": "T1136.001",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_hidden_local_account_creation.yml"
+  },
+  "09b7278d-42e3-4792-9f00-dee38baecfad": {
+    "name": "Network connection via startup folder executable or script",
+    "description": "Identifies the execution of unsigned binary or script from the\nStartup folder followed by network inbound or outbound connection.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_network_connection_via_startup_folder_executable_or_script.yml"
+  },
+  "e9c9fa57-5088-4d40-8a5e-2aa70ec6e189": {
+    "name": "Potential mandatory profile registry persistence",
+    "description": "Identifies suspicious creation of the NTUSER.MAN file within user profile\ndirectories, a lesser-known persistence technique that abuses mandatory\nuser profiles. By planting a crafted NTUSER.MAN, an attacker can force\nWindows to load attacker-controlled registry settings at every logon,\nachieving durable boot or logon persistence.",
+    "technique": "T1547.001",
+    "severity": "high",
+    "protected": true,
+    "file": "persistence_potential_mandatory_profile_registry_persistence.yml"
+  },
+  "de04ae6b-8141-41af-9baa-15630b5954cc": {
+    "name": "Potential port monitor or print processor persistence via registry modification",
+    "description": "Identifies port monitor or print process registry modifications that would allow\nadversaries to run malicious DLLs during system boot.",
+    "technique": "T1547.010",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_potential_port_monitor_or_print_processor_persistence_via_registry_modification.yml"
+  },
+  "5c25666a-4a9f-4b7c-b02f-db0b5cdbde83": {
+    "name": "RID Hijacking",
+    "description": "RID (Relative ID part of security identifier) hijacking allows an attacker with SYSTEM\nlevel privileges to covertly replace the RID of a low privileged account effectively making\nthe low privileged account assume Administrator privileges on the next logon.",
+    "technique": "T1547",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_rid_hijacking.yml"
+  },
+  "cc41ee3a-6e44-4903-85a4-0147ec6a7eea": {
+    "name": "Script interpreter host or untrusted process persistence",
+    "description": "Identifies the script interpreter or untrusted process writing to commonly \nabused run keys or the Startup folder locations.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": true,
+    "file": "persistence_script_interpreter_or_untrusted_process_persistence.yml"
+  },
+  "fe4daff8-d8aa-48d3-bf09-a9d868375a3c": {
+    "name": "Suspicious Microsoft Office add-in loaded",
+    "description": "Identifies attempts to load unsigned executables from known Microsoft Office \nadd-ins directories, which adversaries may exploit to maintain persistence.",
+    "technique": "T1137",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_suspicious_microsoft_office_addin_loaded.yml"
+  },
+  "c4be3b30-9d23-4a33-b974-fb12e17487a2": {
+    "name": "Suspicious Microsoft Office template",
+    "description": "Detects when attackers drop macro-enabled files in specific\nfolders to trigger their execution every time the victim user\nopens an Office application.",
+    "technique": "T1137.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_suspicious_microsoft_office_template.yml"
+  },
+  "bd17781d-38ca-4b9a-a12a-f807a1eb45e0": {
+    "name": "Suspicious Netsh Helper DLL execution",
+    "description": "Identifies the execution of a suspicious Netsh Helper DLL. Adversaries may establish persistence \nby executing malicious content triggered by Netsh Helper DLLs. Netsh.exe is a command-line scripting \nutility used to interact with the network configuration of a system. It supports the addition of \ncustom DLLs to extend its functionality that attackers can weaponize.",
+    "technique": "T1546.007",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_suspicious_netsh_helper_dll_execution.yml"
+  },
+  "1f496a17-4f0c-491a-823b-7a70adb9919c": {
+    "name": "Suspicious persistence via registry modification",
+    "description": "Adversaries may abuse the registry to achieve persistence\nby modifying the keys that are unlikely modified by legitimate\nprocesses.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_suspicious_persistence_via_registry_modification.yml"
+  },
+  "d6ab6bfa-1a97-46cb-a69a-7a6c98a699f1": {
+    "name": "Suspicious port monitor loaded",
+    "description": "Identifies the loading of an unsigned DLL by the print spool service. Adversaries may use port\nmonitors to run an adversary supplied DLL during system boot for persistence or privilege escalation.",
+    "technique": "T1547.010",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_suspicious_port_monitor_loaded.yml"
+  },
+  "3e0f5ef7-8a0a-4604-b2bf-d09606f45483": {
+    "name": "Suspicious print processor loaded",
+    "description": "Identifies when the print spooler service loads unsigned or untrusted DLL and the callstack pattern\nindicates the print processor is loaded. Adversaries may abuse print processors to run malicious DLLs \nduring system boot for persistence and/or privilege escalation.",
+    "technique": "T1547.012",
+    "severity": "high",
+    "protected": false,
+    "file": "persistence_suspicious_print_processor_loaded.yml"
+  },
+  "7a4082f6-f7e3-49bd-9514-dbc8dd4e68ad": {
+    "name": "Suspicious Startup shell folder modification",
+    "description": "Detects when adversaries attempt to modify the default Startup\nfolder path to to circumvent runtime rules that hunt for file\ncreations in the default Startup folder.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_suspicious_startup_shell_folder_modification.yml"
+  },
+  "c5ffe15c-d94f-416b-bec7-c47f89843267": {
+    "name": "Unusual file written in Startup folder",
+    "description": "Identifies suspicious files written to the startup folder that would\nallow adversaries to maintain persistence on the endpoint.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_unusual_file_written_in_startup_folder.yml"
+  },
+  "921508a5-b627-4c02-a295-6c6863c0897b": {
+    "name": "Unusual process modified registry run key",
+    "description": "Identifies an attempt by unusual Windows native processes to modify\nthe run key and gain persistence on users logons or machine reboots.",
+    "technique": "T1547.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "persistence_unusual_process_modified_registry_run_key.yml"
+  },
+  "74624a2e-1ca6-4214-9065-9f96d60e9cc6": {
+    "name": "Exploitation via Common Log File System",
+    "description": "Identifies potential Common Log File System (CLFS) exploitation for\nprivilege escalation by non-SYSTEM processes invoking CLFS log file\nAPI followed by the spawning of a child process with system privileges.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_exploitation_via_common_log_file_system.yml"
+  },
+  "c70c41e2-fd43-466d-9cb6-20b259380960": {
+    "name": "Fake system root directory creation",
+    "description": "Detects attempts to create a fake or malformed Windows system root\ndirectory by a unprivileged process, which may indicate exploitation\nof path confusion vulnerabilities for privilege escalation.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_fake_system_root_directory_creation.yml"
+  },
+  "15613558-14cc-4d00-b13e-392df61e29c4": {
+    "name": "Fake system root environment variable manipulation",
+    "description": "Identifies attempts to manipulate user-scoped Windows directory registry values\nto point to non-standard locations, a technique commonly abused to fake the system\nroot directory and enable privilege escalation.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_fake_system_root_environment_variable_manipulation.yml"
+  },
+  "a232b3e4-17ac-4b0c-bcd3-43816b92d15d": {
+    "name": "Potential privilege elevation via arbitrary section creation",
+    "description": "Identifies potential privilege escalation attempts where a non-SYSTEM process creates\nsymbolic links targeting object manager namespaces specific to memory section objects\nfollowed by the creation of a SYSTEM process. This behavior may indicate exploitation\nof arbitrary object directory or section creation vulnerabilities that abuse symbolic\nlink redirection to manipulate privileged operations and gain elevated execution.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_potential_privilege_elevation_via_arbitrary_section_creation.yml"
+  },
+  "3911130a-b71c-4994-a7c3-5ae07dc0abe0": {
+    "name": "Potential privilege escalation via DeadPotato exploit",
+    "description": "Detects potential privilege escalation activity consistent with the DeadPotato\nexploit. Attackers can abuse the DCOM RPCSS service flaw to start an elevated\nprocess allowing unrestricted access over the machine for critical operations to\nbe freely performed.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_potential_privilege_escalation_via_deadpotato_exploit.yml"
+  },
+  "e2e09014-78ad-4a73-9178-ba33c74f7839": {
+    "name": "Potential privilege escalation via elevated IFileOperation COM interface",
+    "description": "Identifies potential privilege escalation attempts through abuse of the elevated\nIFileOperation COM interface to bypass User Account Control (UAC) and gain unauthorized\nadministrative privileges. Adversaries leverage trusted Windows components and auto-elevated\nCOM objects to perform file operations in protected system locations.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_potential_privilege_escalation_via_elevated_ifileoperation_com_interface.yml"
+  },
+  "5ccdb5c2-3a30-4e14-87d2-d7aeb4c45fad": {
+    "name": "Potential privilege escalation via phantom DLL hijacking",
+    "description": "Identifies the loading of the phantom DLL that was previously dropped\nto the System directory. Adversaries may exploit this flow to escalate\nprivileges by placing a custom version of the DLL and initiating the\nexecution of an auto-elevated high integrity Windows native process.",
+    "technique": "T1574.001",
+    "severity": "unspecified",
+    "protected": false,
+    "file": "privilege_escalation_potential_privilege_escalation_via_phantom_dll_hijacking.yml"
+  },
+  "b958e949-a16a-4d66-b008-15f4e8382a6e": {
+    "name": "Suspicious child process integrity level",
+    "description": "Identifies the execution of the parent process running with low/medium integrity \nlevel that spawns a child process with the system integrity level. Because normal \nuser-mode applications at lower integrity levels rarely legitimately create new \nprocesses running with SYSTEM privileges, this pattern is a strong indicator of \nprivilege escalation or token manipulation where an attacker abuses a privileged \ntoken to execute code.",
+    "technique": "T1134.002",
+    "severity": "critical",
+    "protected": true,
+    "file": "privilege_escalation_suspicious_child_process_integrity_level.yml"
+  },
+  "56e14e7a-69a2-4195-aca4-4d7975e01e54": {
+    "name": "Suspicious registry symbolic link creation",
+    "description": "Detects the creation of registry symbolic links, a technique that\nallows attackers to redirect registry key lookups to arbitrary\nlocations within the registry hive.\nAdversaries abuse this mechanism to manipulate the registry\nnamespace and influence how privileged processes or system\nservices resolve registry paths, potentially enabling privilege\nescalation without exploiting a traditional code vulnerability.",
+    "technique": "T1068",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_suspicious_registry_symbolic_link_creation.yml"
+  },
+  "d10685d9-675c-4888-a246-85758e4c4515": {
+    "name": "UAC bypass via assembly Native Image Cache hijack",
+    "description": "Detects attempts to bypass User Account Control (UAC) by hijacking the\n.NET Native Image Cache (NativeImages) through unauthorized assembly\ncreation followed by execution of a high-integrity process.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_assembly_native_image_cache_hijack.yml"
+  },
+  "7de08df3-c2ab-4632-ab26-37e617815edb": {
+    "name": "UAC bypass via CDSSync scheduled task hijack",
+    "description": "Identifies attempts to bypass User Account Control (UAC) by hijacking the CDSSync\nscheduled task through a malicious npmproxy.dll. Such behavior is indicative of a\nUAC bypass technique where attackers abuse auto-elevated scheduled tasks to execute\ncode with elevated privileges.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_uac_bypass_via_cdssync_scheduled_task_hijack.yml"
+  },
+  "77bf73f2-d610-4212-a481-adcb6124cc3e": {
+    "name": "UAC bypass via command handler hijacking",
+    "description": "Detects attempts to bypass User Account Control (UAC) by hijacking command\nhandler registry keys associated with auto-elevated system components.\nAttackers abuse this technique to redirect execution flow and spawn elevated\nprocesses without user consent.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_command_handler_hijacking.yml"
+  },
+  "daddbf61-c391-4875-988a-a385b38c397d": {
+    "name": "UAC bypass via Control Panel applet execution hijack",
+    "description": "Identifies attempts to bypass User Account Control (UAC) by abusing trusted Control Panel\nexecution paths to achieve unauthorized privilege escalation.\nAttackers leverage the implicit trust and auto-elevation behavior of Control Panel components\nto execute arbitrary code with elevated privileges. By manipulating how Control Panel applets\nor associated shell handlers are resolved, adversaries can cause privileged system processes to\nlaunch attacker-controlled payloads without triggering a UAC prompt.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_control_panel_applet_execution_hijack.yml"
+  },
+  "683b0f04-15ab-4b89-8c4d-ee2077937c4e": {
+    "name": "UAC bypass via DiskCleanup scheduled task hijack",
+    "description": "Detects attempts to bypass User Account Control (UAC) by abusing the built-in\nWindows Disk Cleanup scheduled task as a privilege escalation vector.\nAdversaries commonly abuse trusted, auto-elevated Windows components to evade\nUAC prompts and silently obtain high-integrity execution without requiring explicit\nuser consent.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_uac_bypass_via_diskcleanup_scheduled_task_hijack.yml"
+  },
+  "a76ea056-a143-454a-8a7e-bffe22604b51": {
+    "name": "UAC bypass via DLL hijack from Windows Media player directory",
+    "description": "Identifies potential User Account Control (UAC) bypass activity through DLL hijacking\ninvolving components loaded from the Windows Media Player installation directory.\nAdversaries may leverage trusted Windows Media Player binaries or their associated\ndynamic-link libraries to execute arbitrary code with elevated context.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_dll_hijack_from_windows_media_player_directory.yml"
+  },
+  "554f1b0d-c317-4cf0-aaac-d29d6e046b0c": {
+    "name": "UAC bypass via .NET Code Profiler DLL Hijack",
+    "description": "Identifies potential User Account Control (UAC) bypass activity leveraging\nthe .NET Code Profiler mechanism to achieve elevated code execution through\nDLL hijacking. Attackers may attempt to load arbitrary profiler libraries\ninto high-integrity processes.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_uac_bypass_via_dotnet_code_profiler_dll_hijack.yml"
+  },
+  "340b09e5-6149-4655-998c-1c2fe0041576": {
+    "name": "UAC bypass via elevated Internet Explorer add-on installer COM interface",
+    "description": "Identifies potential User Account Control (UAC) bypass activity involving the\nelevated Internet Explorer add-on installation mechanism exposed through a\nCOM interface. Adversaries can take advantage of scenarios in which legacy\nInternet Explorer components are abused to execute code with high integrity\noutside of standard user consent flows.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_elevated_internet_explorer_add-on_installer_com_interface.yml"
+  },
+  "e6acb300-4c0b-4463-a48c-f6abc55cb079": {
+    "name": "UAC bypass via ICMLuaUtil COM interface",
+    "description": "Identifies potential User Account Control (UAC) bypass activity through abuse\nof the ICMLuaUtil Component Object Model (COM) interface. ICMLuaUtil is an\ninternal Windows COM interface associated with system configuration and\nelevation-related operations. Because it is registered as an auto-elevated COM\nobject, adversaries can be weaponize it in a manner that results in elevated\nexecution without triggering a standard UAC consent prompt.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_uac_bypass_via_icmluautil_com_interface.yml"
+  },
+  "9cdfa658-e8d5-4391-a4d8-0b53f8158782": {
+    "name": "UAC bypass via NTFS junction DLL hijacking",
+    "description": "Detects potential User Account Control (UAC) bypass activity leveraging\nNTFS junctions in combination with DLL hijacking to achieve elevated code\nexecution. Attackers can manipulate filesystem redirection features to\ncoerce trusted Windows components into loading malicious libraries.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_ntfs_junction_dll_hijacking.yml"
+  },
+  "73de8712-f3a7-483e-b15f-6cc29c415511": {
+    "name": "UAC bypass via Program Compatibility Assistant scheduled task hijack",
+    "description": "Detects attempts to bypass User Account Control (UAC) by abusing the\nProgram Compatibility Assistant (PCA) scheduled task to achieve unauthorized\nprivilege escalation. Adversaries can leverage a trusted Windows component and\nits associated task execution context to spawn elevated processes without triggering\nstandard UAC consent prompts.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_program_compatibility_assistant_scheduled_task_hijack.yml"
+  },
+  "ba86dd4c-e4a9-4b67-94d5-fdea513f1f1a": {
+    "name": "UAC bypass via RequestTrace scheduled task hijack",
+    "description": "Identifies attempts to bypass User Account Control (UAC) by abusing\nthe RequestTrace scheduled task, a lesser-known but powerful auto-elevated\nWindows mechanism that can be repurposed by attackers to gain administrative-level\nexecution without user consent.\nRequestTrace scheduled task can be started by pressing SHIFT+CTRL+WIN+T opening a\nstealthy attack vector for adversaries.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_requesttrace_scheduled_task_hijack.yml"
+  },
+  "abc02312-2f30-4f26-91ed-194b80492c03": {
+    "name": "UAC bypass via rouge MMC snap-in",
+    "description": "Detects attempts to bypass User Account Control (UAC) by executing\na malicious Microsoft Management Console (MMC) snap-in. Abuse of MMC\nsnap-ins for UAC bypass is typically observed in post-exploitation\nscenarios where an adversary already has code execution in a user\ncontext and is attempting to escalate privileges to administrator.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_uac_bypass_via_rouge_mmc_snap-in.yml"
+  },
+  "ae80219c-a083-41ed-97e0-c8e9e2428400": {
+    "name": "UAC bypass via trusted Windows directory masquerading",
+    "description": "Identifies an attempt to bypass User Account Control (UAC) by masquerading as a\nMicrosoft trusted Windows directory. Adversaries abuse UAC bypass to execute code\nwith elevated privileges.",
+    "technique": "T1548.002",
+    "severity": "high",
+    "protected": true,
+    "file": "privilege_escalation_uac_bypass_via_trusted_windows_directory_masquerading.yml"
+  },
+  "a3899290-dc2e-405b-a6ea-cb1eb40c4769": {
+    "name": "Untrusted DLL loaded from masqueraded Windows directory",
+    "description": "Identifies trusted process executables loading unsigned or untrusted\nDynamic Link Libraries (DLLs) from filesystem paths that masquerade as\nlegitimate Windows system directories.\nAttackers frequently create lookalike directory structures to disguise\nmalicious payloads as legitimate operating system components.",
+    "technique": "T1574",
+    "severity": "high",
+    "protected": false,
+    "file": "privilege_escalation_untrusted_dll_loaded_from_masqueraded_windows_directory.yml"
+  }
+}

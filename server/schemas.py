@@ -46,6 +46,10 @@ class Audit(BaseModel):
 
 
 class Endpoint(BaseModel):
+    checked: str | None
+    service: str | None
+    managed: bool | None
+    setup: str | None
     id: int
     hostname: str
     group_id: int | None

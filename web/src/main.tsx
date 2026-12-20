@@ -29,6 +29,9 @@ import {
   ScrollText,
   BookOpen,
   HeartPulse,
+  ListChecks,
+  Database,
+  MonitorCheck,
   PanelLeft,
   ChevronRight,
   ChevronsUpDown,
@@ -45,6 +48,8 @@ import "./theme.css";
 import { api, Modal, Loading, roles, type User, type PageProps } from "./ui";
 import { Admin, Password } from "./Admin";
 
+const Enrollment = lazy(() => import("./Enrollment"));
+const EndpointRules = lazy(() => import("./EndpointRules"));
 const Investigations = lazy(() => import("./Investigations"));
 const Live = lazy(() => import("./Live"));
 const Deployments = lazy(() => import("./Deployments"));
@@ -59,6 +64,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     "Endpoints",
     [
       ["endpoints", "All endpoints", Monitor],
+      ["enrollment", "Sensor enrollment", MonitorCheck],
       ["groups", "Host groups", FolderTree],
       ["deployments", "Deployments", CloudUpload],
       ["sensors", "Sensor health", Activity],
@@ -68,6 +74,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     "Detections",
     [
       ["alerts", "Detection feed", ShieldAlert],
+      ["endpoint-rules", "Endpoint rules", ListChecks],
       ["rules", "Detection rules", FileCode2],
       ["policies", "Detection policies", Layers3],
       ["coverage", "MITRE ATT&CK", Grid2X2],
@@ -76,6 +83,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
   [
     "Investigation",
     [
+      ["telemetry", "Telemetry", Database],
       ["live", "Live activity", Radio],
       ["investigations", "Investigation sessions", ClipboardList],
       ["events", "Event explorer", Search],
@@ -94,7 +102,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     ],
   ],
 ];
-const adminOnly = ["users", "keys", "audit", "system"];
+const adminOnly = ["enrollment", "users", "keys", "audit", "system"];
 function Brand() {
   return (
     <a className="brand" href="#dashboard">
@@ -279,26 +287,31 @@ function Console({
   }, [title]);
   const props = { page, params: new URLSearchParams(query), user, demo, go };
   const Page =
-    page === "investigations"
-      ? Investigations
-      : page === "live"
-        ? Live
-        : page === "deployments"
-          ? Deployments
-          : page === "dashboard"
-            ? Dashboard
-            : [
-                  "endpoints",
-                  "groups",
-                  "sensors",
-                  "alerts",
-                  "events",
-                  "workspace",
-                ].includes(page)
-              ? Investigation
-              : ["rules", "policies", "coverage"].includes(page)
-                ? Rules
-                : Admin;
+    page === "enrollment"
+      ? Enrollment
+      : page === "endpoint-rules"
+        ? EndpointRules
+        : page === "investigations"
+          ? Investigations
+          : page === "live"
+            ? Live
+            : page === "deployments"
+              ? Deployments
+              : page === "dashboard"
+                ? Dashboard
+                : [
+                      "endpoints",
+                      "groups",
+                      "sensors",
+                      "alerts",
+                      "telemetry",
+                      "events",
+                      "workspace",
+                    ].includes(page)
+                  ? Investigation
+                  : ["rules", "policies", "coverage"].includes(page)
+                    ? Rules
+                    : Admin;
   const initials = user.username.slice(0, 2).toUpperCase();
   function account() {
     setError("");

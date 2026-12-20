@@ -1,0 +1,86 @@
+name: Windows enrollment
+on:
+  push:
+    branches: [codex/endpoint-enrollment, main]
+    tags: ['v0.2.0-rc.1']
+  pull_request:
+    paths: ['enroll/**', 'native/client/**', '.github/workflows/enroll.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: enroll/go.sum
+      - name: Check stock rules, configuration, ACLs and rollback
+        working-directory: enroll
+        run: |
+          git clone --config core.autocrlf=false --depth 1 --branch v3.1.1 https://github.com/rabbitstack/fibratus.git ../upstream
+          if ($LASTEXITCODE -ne 0 -or (git -C ../upstream rev-parse HEAD) -ne "c6dc23e4a73ca45dcfaa837d3ed0a27d1186ecb6") { throw "Unexpected upstream" }
+          $env:FIBRATUS_SOURCE = (Resolve-Path ../upstream).Path
+          go test -count=1 -mod=readonly ./...
+      - name: Check the pinned publisher and validate a synthetic configuration without registering a service
+        working-directory: enroll
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'fibratus.msi'
+          Invoke-WebRequest 'https://github.com/rabbitstack/fibratus/releases/download/v3.1.1/fibratus-3.1.1-amd64.msi' -OutFile $msi
+          if ((Get-FileHash $msi).Hash -ne 'd30003c8b7631d204e5b293965d3bf8e0f0f80f99ca0141f90782e39279b48f2') { throw "Unexpected MSI digest" }
+          if ((Get-AuthenticodeSignature $msi).Status -ne 'Valid') { throw "Invalid MSI signature" }
+          $dir = Join-Path $env:RUNNER_TEMP 'image'
+          $proc = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$dir`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Administrative extraction failed" }
+          $env:TEST_MSI = $msi
+          $env:TEST_CLI = (Get-ChildItem $dir -Recurse -Filter fibratus.exe | Select-Object -First 1).FullName
+          if (!$env:TEST_CLI) { throw "Missing Fibratus CLI" }
+          go test -v -count=1 -mod=readonly -run TestOfficialCLI .
+      - name: Build and check version
+        working-directory: enroll
+        run: |
+          go build -trimpath -buildvcs=false -mod=readonly -o Panoptic-Enroll-windows-amd64.exe .
+          ./Panoptic-Enroll-windows-amd64.exe -version
+  verify-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Verify console install command matches the reproducible binary
+        run: |
+          (cd enroll && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -mod=readonly -o ../Panoptic-Enroll-windows-amd64.exe .)
+          sha256sum -c server/installer.sha256
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0-rc.1'
+    needs: [windows, verify-release]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Package the Windows helper
+        working-directory: enroll
+        run: |
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -mod=readonly -o ../Panoptic-Enroll-windows-amd64.exe .
+      - name: Create the prerelease with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c server/installer.sha256
+          sha256sum Panoptic-Enroll-windows-amd64.exe > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Panoptic $GITHUB_REF_NAME" --notes-file docs/RELEASE-0.2.0-rc.1.md Panoptic-Enroll-windows-amd64.exe SHA256SUMS

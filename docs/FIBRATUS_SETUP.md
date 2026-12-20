@@ -1,5 +1,7 @@
 # Configure Fibratus 3.1.1 on Windows 11
 
+For guided installation and existing-host adoption use [Sensor enrollment](ENROLLMENT.md). The instructions below are for manual installation.
+
 These instructions target the default 64-bit MSI layout on a Windows 11 lab VM. The [compatibility review](FIBRATUS_ARCHITECTURE.md) covers source and schema checks. **Live Windows validation remains outstanding.** Plan a maintenance window for restarts. Keep local detection rules and local alert senders available when Panoptic is unreachable.
 
 ## Install or check the existing sensor

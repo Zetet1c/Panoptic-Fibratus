@@ -47,7 +47,7 @@ def dashboard(conn: DB, user: SignedIn, since: str = "", until: str = ""):
     params = (start, end)
     stats = dict(
         conn.execute(f"""select count(*) endpoints,count(*) filter(where activity='active') active,
-        count(*) filter(where health='Stale') stale,count(*) filter(where health='Unknown') unknown,
+        count(*) filter(where health='Running') running,count(*) filter(where health='Stale') stale,count(*) filter(where health='Unknown') unknown,
         count(*) filter(where health='Degraded') degraded from ({inventory()})""").fetchone()
     )
     stats.update(

@@ -55,7 +55,7 @@ A successful empty first poll returns `{"items":[],"total":0,"next_cursor":0}`. 
 | `/rules`, `/policies` | Matching scope | Complete catalog with revision metadata |
 | `/rules/{id}`, `/policies/{id}` | Matching scope | Source, document and history, optional `?version=N` |
 | `/system` | `health` | Service statistics and retention |
-| `/health` | Public | `{"status":"ok","version":"0.1.0"}` when the database check succeeds |
+| `/health` | Public | `{"status":"ok","version":"0.2.0-rc.1"}` when the database check succeeds |
 
 One key can have multiple scopes. All retained records in each selected dataset are readable. Use a separate key for each consumer. To rotate, create a replacement with the same scopes, update the collector without resetting its checkpoint, verify delivery, then revoke the old key. API keys cannot read investigation comments, export policies, administer users or submit events.
 
@@ -134,3 +134,9 @@ All routes below require an administrator or analyst browser session. Analysts c
 - `GET /investigations/{id}` returns the host summary, remaining pinned records and chronological history. Append the following paths for JSON POST requests.
 - `/query` accepts `{"view":"alerts","minutes":1440,"process":"notepad.exe"}`. Views are recent, alerts, process, network, file and registry. Minutes can be 15, 60, 1440 or 10080. The process filter is optional. Results include `items`, `more`, `checked` and `history`.
 - `/pins` accepts `{"event_id":1,"pinned":true}`. Use false to unpin. `/notes` accepts `{"body":"Reviewed activity"}`. POST `{}` to `/close` or `/export`. See [session limits and retention](INVESTIGATIONS.md#limits-and-retention).
+
+## Stock enrollment and rule inventory
+
+Console routes use browser sessions. Administrators issue and revoke grants with `GET/POST /enrollment-tokens` and `POST /enrollment-tokens/{id}/revoke`. Only issuance returns a usable secret. The listing includes install and adoption commands without tokens. Signed-in users can browse `GET /endpoint-rules?scope=host&target=1` or `scope=group`, and `GET /telemetry` with record filters. Administrators can POST a scope, target, rule UUID in `uid`, published `revision` for custom rules and boolean `enabled` to `/endpoint-rules`. Use null for inheritance. Delivery is pull-based and requires local opt-in.
+
+On a private HTTPS deployment the helper posts to `/sensor/preflight` without consuming a grant, then redeems it on `/sensor/enroll` with Bearer authorization. Device Basic authentication protects `/sensor/enrollment-status`, `/sensor/check-in` and `/ingest`. See [setup](ENROLLMENT.md) for restrictions and proxy routes. The management report carries a service state and configured IDs and fingerprints. It is independent of an accepted event batch.

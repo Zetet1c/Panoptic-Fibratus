@@ -4,7 +4,7 @@
 
 A self-hosted security console for [Fibratus](https://github.com/rabbitstack/fibratus) on Windows. Review matched activity, investigate historical events, manage alert-only YAML and export evidence to a SIEM. Fibratus remains the only sensor. Panoptic runs in one container with a persistent database.
 
-**Initial homelab build · Windows validation pending.** This branch targets Fibratus 3.1.1. The Linux server, console and ingestion contract have automated checks. Compare local alerts against an isolated Windows 11 test machine before relying on delivery. Read the [compatibility matrix](docs/FIBRATUS_ARCHITECTURE.md).
+**Release candidate · live Windows validation pending.** This branch targets Fibratus 3.1.1. The Linux server, console and ingestion contract have automated checks. Compare local alerts against an isolated Windows 11 test machine before relying on delivery. Read the [compatibility matrix](docs/FIBRATUS_ARCHITECTURE.md).
 
 ![Panoptic dashboard with synthetic detections, severity breakdown and recent activity](docs/screenshots/dashboard.png)
 
@@ -13,21 +13,14 @@ A self-hosted security console for [Fibratus](https://github.com/rabbitstack/fib
 Use a private Ubuntu Server 24.04 VM with Docker Engine 28+, the Compose plugin, Git, two virtual CPUs, 4 GB RAM and local SSD space for events and a snapshot. A 4-core, 8 GB VM provides more room for building and investigation queries. The [installation guide](docs/INSTALLATION.md) starts with a clean VM.
 
 ```sh
-git clone --branch main https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch v0.2.0-rc.1 https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
-docker compose up -d --build --wait
-docker compose exec panoptic cat /data/setup-token
+sudo python3 scripts/setup.py
 ```
 
-**Open directly over your LAN or VPN.** Follow [Direct HTTPS access](docs/PORTAL_ACCESS.md) to enable the optional Compose proxy, allow your workstation and trust the private CA once. Bookmark the private IP or DNS URL. Normal sign-in needs no tunnel. For an existing deployment, back up before upgrading.
+The wizard asks for the VM and administrator addresses and an optional sensor subnet. It configures Compose, starts the private HTTPS portal and prints the URL, public certificate location and one-time administrator setup token. Verify and [trust the public certificate](docs/PORTAL_ACCESS.md#3-trust-the-public-ca-certificate-once) before signing in. Keep the setup token private. You can also use [an existing HTTPS proxy](docs/INSTALLATION.md#private-https).
 
-The default installation binds to loopback. Use `sudo docker` if required on your VM. For temporary SSH access, replace the destination below and leave this command running.
-
-```sh
-ssh -N -L 127.0.0.1:8800:127.0.0.1:8800 your-user@your-vm
-```
-
-Open your configured HTTPS URL or, for loopback access, [127.0.0.1:8800](http://127.0.0.1:8800). Enter the setup token privately and create the first administrator with a unique password of 12–128 characters. Setup consumes the token. There are no default credentials. The production inventory starts empty.
+**Upgrading from v0.1.0?** [Back up](docs/BACKUP_RESTORE.md) and use the existing checkout and volumes when [switching to this release](docs/UPGRADING.md). The new database schema requires a pre-upgrade backup for downgrade.
 
 ### Explore with sample data
 
@@ -43,17 +36,17 @@ Open **Detection feed**, select the Word and PowerShell example, then inspect th
 
 ## Connect one Windows machine
 
-1. Configure [private HTTPS](docs/INSTALLATION.md#private-https), set `PANOPTIC_ORIGIN`, and verify machine certificate trust. Allow POST on `/api/v1/ingest` from sensors. Open `/api/v1/sensor/sync` only for managed builds.
-2. Follow [Windows setup](docs/FIBRATUS_SETUP.md) to check or install the official **Fibratus 3.1.1** MSI. Existing rules may contain response actions. Review them before deployment.
-3. Under **All endpoints → Add endpoint**, enter the physical DNS name, including its primary suffix if present. Choose a group and optional published policy, keep **Detections**, and enter the private HTTPS origin. Generate and protect the one-time YAML download.
-4. Back up `C:\Program Files\Fibratus\Config\fibratus.yml`. Merge the fragment into a separate candidate. Preserve local alert senders and rule paths. HTTP must be the only enabled output. Install the [benign Notepad test rule](docs/DETECTION_RULES.md#a-local-pipeline-check) for initial verification.
-5. Follow the [candidate validation and restart procedure](docs/FIBRATUS_SETUP.md#validate-approve-and-apply). Start Notepad, check the Windows Application log and compare it with the detection feed. Select **Verify connection**. Remove the test rule after verification.
+1. Open **Sensor enrollment → Create token**. Leave the defaults for a single device or select its host group.
+2. On a Windows x64 lab VM that trusts the portal, paste **Copy install command** into elevated PowerShell. Confirm the host and paste the token at the hidden prompt. The command verifies the helper, which installs or checks the official Fibratus MSI and configures delivery. Choose managed rules for recurring reports and changes. For a compatible existing detection host choose **Already sending to Panoptic**.
+3. Open **Sensor health**, **Endpoint rules** and **Telemetry**. Verify a match with the [Notepad walkthrough](docs/ENROLLMENT.md#verify-a-real-detection). No Elastic setup is needed.
+
+Read [setup and recovery](docs/ENROLLMENT.md) first. The helper is unsigned. Stock Fibratus includes response actions. Review the defaults in an isolated VM before broader use.
 
 **Mode matters.** Detection mode receives matched system events with rule metadata. These can differ from local alerts. Raw forwarding disables local rule evaluation in that instance. Use raw mode only on a separate isolated lab host. Quiet traffic does not prove sensor health. Failed HTTP deliveries may be lost.
 
 ## Deploy policies and follow activity
 
-- **Stock Fibratus 3.1.1** uses [reviewed ZIP exports](docs/POLICIES.md). The official MSI cannot retrieve or acknowledge new policies from Panoptic.
+- **Stock Fibratus 3.1.1** supports [managed enrollment](docs/ENROLLMENT.md) through an opt-in Windows task. Choose a host or group in **Endpoint rules** to compare the 134 defaults with reported settings and deploy eligible detections. [Manual ZIP exports](docs/POLICIES.md) remain available.
 - **Optional Windows lab build** adds [automatic deployment](docs/DEPLOYMENTS.md) inside Fibratus. [Build and opt in locally](native/README.md), then use **Deployments** to follow, pin, roll back or clear up to 64 alert-only process rules. Compare the selected revision, sensor report, heartbeat and history. Keep local rules enabled. Live Windows capture remains unverified.
 - **[Live activity](docs/LIVE_INVESTIGATION.md)** follows incoming records, filters by host and process, and prepares an audited reference for a human analyst to review in Kibana or Microsoft Defender. Panoptic has no interactive response shell or host containment controls.
 - **[Investigation sessions](docs/INVESTIGATIONS.md)** let analysts review a single endpoint for 15, 30 or 60 minutes. Pin retained events, record notes and download an audited JSON summary.
@@ -109,6 +102,6 @@ PANOPTIC_DEMO=1 PANOPTIC_DATA=./data/demo python -m uvicorn server.main:app --ho
 
 See [Contributing](CONTRIBUTING.md) for live development, checks and fixtures, [Progress](PROGRESS.md) for verification history, and [Security](SECURITY.md) for private reporting.
 
-Panoptic is an independent project licensed under [Apache 2.0](LICENSE). Install Fibratus separately from its publisher. The bundled MITRE ATT&CK derivative has its [own license and attribution](server/ATTACK-LICENSE.txt).
+Panoptic is an independent project licensed under [Apache 2.0](LICENSE). The helper obtains Fibratus directly from its publisher. [Catalog attribution](docs/ENROLLMENT.md#build-and-provenance) covers derived metadata and checksums. The bundled MITRE ATT&CK derivative has its [own license and attribution](server/ATTACK-LICENSE.txt).
 
 The frontend build produces dependency notices at `/third-party-licenses.txt`, the Inter font license at `/inter-license.txt`, and Swagger UI notices under `/api/assets/`. Retain these and the licenses supplied with dependencies when redistributing.

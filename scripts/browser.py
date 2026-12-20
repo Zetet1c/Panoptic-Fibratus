@@ -33,7 +33,7 @@ LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 @contextmanager
-def local_server(data):
+def local_server(data, tls=False):
     # Hand off an already bound socket to avoid races between parallel runs.
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -51,13 +51,48 @@ def local_server(data):
             "warning",
         ]
         env = dict(os.environ, PANOPTIC_DATA=str(data), PANOPTIC_DEMO="0", PANOPTIC_ORIGIN="")
+        if tls:
+            cert, key = data / "local.crt", data / "local.key"
+            subprocess.run(
+                [
+                    "openssl",
+                    "req",
+                    "-x509",
+                    "-newkey",
+                    "rsa:2048",
+                    "-nodes",
+                    "-keyout",
+                    str(key),
+                    "-out",
+                    str(cert),
+                    "-days",
+                    "1",
+                    "-subj",
+                    "/CN=localhost",
+                    "-addext",
+                    "subjectAltName=IP:127.0.0.1",
+                ],
+                check=True,
+                stderr=subprocess.PIPE,
+            )
+            command.extend(["--ssl-keyfile", str(key), "--ssl-certfile", str(cert)])
+            url = url.replace("http:", "https:")
+            env["PANOPTIC_ORIGIN"] = url
         process = subprocess.Popen(command, pass_fds=(fd,), cwd=ROOT, env=env)
         try:
+            opener = LOCAL
+            if tls:
+                import ssl
+
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({}),
+                    urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=cert)),
+                )
             for _ in range(100):
                 if process.poll() is not None:
                     raise RuntimeError("Test server failed to start")
                 try:
-                    with LOCAL.open(url + "/api/v1/health", timeout=1):
+                    with opener.open(url + "/api/v1/health", timeout=1):
                         break
                 except urllib.error.URLError:
                     time.sleep(0.1)
@@ -122,6 +157,9 @@ def exercise(page, url, data):
     print("Administrator setup, logout and login passed.")
 
     dialog = page.get_by_role("dialog")
+    nav("Sensor enrollment")
+    expect(page.get_by_text("Set up a trusted HTTPS address")).to_be_visible()
+    expect(page.get_by_role("button", name="Create token")).to_be_disabled()
     nav("All endpoints")
     click("Add endpoint")
     page.get_by_label("Windows hostname").fill(HOST)
@@ -134,7 +172,11 @@ def exercise(page, url, data):
     click("Verify connection")
     expect(dialog.get_by_role("status")).to_contain_text("Traffic received")
     click("Close")
+    nav("Telemetry")
+    expect(page.get_by_role("heading", name="Telemetry", exact=True)).to_be_visible()
+    expect(page.get_by_role("table")).to_contain_text(RULE)
     nav("Detection feed")
+    expect(page.get_by_role("heading", name="Detection feed", exact=True)).to_be_visible()
     expect(page.get_by_role("table")).to_contain_text(RULE)
     search = page.get_by_role("searchbox")
     search.fill("nonexistent.example")
@@ -202,7 +244,20 @@ def exercise(page, url, data):
     expect(dialog.get_by_role("checkbox")).to_be_checked()
     click("Close")
     assert page.request.patch(url + "/api/v1/endpoints", data={"ids": [1], "policy_id": 1}).ok
+    nav("Endpoint rules")
+    page.get_by_role("combobox", name="Target").select_option(label=HOST)
+    page.get_by_label("Rule filter").select_option("Custom")
+    expect(page.get_by_text("Inventory only", exact=True)).to_have_count(0)
+    click("Enable v2")
+    click("Save rule change")
+    expect(page.get_by_role("status")).to_contain_text("Saved for")
+    click("Inherit")
+    click("Save rule change")
+    expect(page.get_by_role("button", name="Inherit")).to_have_count(0)
+    page.get_by_label("Rule filter").select_option("Built-in")
+    expect(page.get_by_role("cell", name="Response action", exact=True).first).to_be_visible()
     nav("Deployments")
+    expect(page.get_by_role("heading", name="Policy deployments", exact=True)).to_be_visible()
     table = page.get_by_role("table")
     expect(table).to_contain_text(POLICY)
     for action, submit in [
@@ -229,6 +284,37 @@ def exercise(page, url, data):
     print("Rule validation, rule and policy publication and revision passed.")
 
 
+def enrollment(page, url, data):
+    def click(label):
+        page.get_by_role("button", name=label, exact=True).click()
+
+    page.set_default_timeout(8000)
+    page.goto(url)
+    page.locator("input[name=token]").fill((data / "setup-token").read_text().strip())
+    page.locator("input[name=username]").fill("owner")
+    page.locator("input[name=password]").fill(secrets.token_urlsafe(24))
+    click("Create administrator")
+    click("Enroll sensor")
+    click("Already sending to Panoptic")
+    expect(page.locator(".enrollment-steps pre")).to_contain_text("-adopt")
+    click("New Windows host")
+    expect(page.locator(".enrollment-steps pre")).not_to_contain_text("-adopt")
+    click("Create token")
+    page.get_by_label("Token name").fill("Lab pilot")
+    click("Generate token")
+    secret = page.get_by_label("Enrollment token", exact=True)
+    expect(secret).to_have_attribute("type", "password")
+    click("Reveal token")
+    expect(secret).to_have_attribute("type", "text")
+    click("Done")
+    expect(secret).to_have_count(0)
+    click("Lab pilot")
+    page.get_by_role("dialog").get_by_role("button", name="Revoke token").click()
+    click("Confirm revocation")
+    expect(page.get_by_role("table")).to_contain_text("revoked")
+    print("HTTPS token issuance, reveal, dismissal and revocation passed.")
+
+
 def main():
     if not (ROOT / "web/dist/index.html").exists():
         raise SystemExit("Build the console first with npm run build in web/")
@@ -240,6 +326,14 @@ def main():
             )
             try:
                 exercise(browser.new_page(), url, data)
+                with tempfile.TemporaryDirectory() as secure:
+                    with local_server(Path(secure), tls=True) as origin:
+                        # Only this isolated browser context connects to a disposable self-signed loopback server.
+                        page = browser.new_page(ignore_https_errors=True)
+                        try:
+                            enrollment(page, origin, Path(secure))
+                        finally:
+                            page.context.close()
             finally:
                 browser.close()
 

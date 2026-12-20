@@ -1,0 +1,49 @@
+.scoped label {
+  min-width: min(280px, 100%);
+  max-width: 100%;
+}
+.scoped .scope-stats {
+  gap: 24px;
+  color: var(--muted);
+}
+.scoped .scope-stats strong {
+  display: block;
+  font-size: 20px;
+  color: var(--text);
+}
+.scoped summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.scoped .rule-name {
+  min-width: 250px;
+  max-width: 420px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.scoped .rule-name summary {
+  font-weight: 550;
+  color: var(--text);
+}
+.scoped .rule-name summary:hover {
+  color: var(--accent);
+}
+.scoped .rule-name p {
+  margin: 8px 0;
+  color: var(--muted);
+}
+.scoped .rule-name small {
+  display: block;
+  margin: 3px 0 0 14px;
+  color: var(--muted);
+}
+.scoped .pending {
+  color: var(--orange);
+}
+.scoped input[type="search"] {
+  max-width: 100%;
+  width: 300px;
+}
+.b-running {
+  color: var(--green);
+}

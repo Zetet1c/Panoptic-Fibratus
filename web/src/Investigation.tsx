@@ -220,6 +220,10 @@ type Endpoint = {
   last_seen: string;
   last_alert: string;
   last_event: string;
+  checked: string | null;
+  service: string | null;
+  managed: boolean | null;
+  setup: string | null;
   health: string;
   reason: string;
   activity: string;
@@ -672,6 +676,8 @@ function GroupForm({
 }
 
 const columns = {
+  checked: "Last check-in",
+  service: "Last service state",
   health: "Sensor health",
   last_seen: "Last seen",
   activity: "Traffic",
@@ -721,7 +727,7 @@ function Inventory(props: Props) {
   const { busy, warning, run } = useMutation();
   const [visible, setVisible] = useState<Column[]>(
     sensors
-      ? ["health", "last_seen", "last_alert", "last_event"]
+      ? ["health", "checked", "last_seen", "last_alert", "last_event"]
       : ["health", "last_seen", "alerts", "group_name", "policy_name", "mode"],
   );
   const order = (key: string) =>
@@ -754,6 +760,7 @@ function Inventory(props: Props) {
       );
     if (
       [
+        "checked",
         "last_seen",
         "last_alert",
         "last_event",
@@ -761,7 +768,7 @@ function Inventory(props: Props) {
         "first_seen",
       ].includes(key)
     )
-      return when(String(value));
+      return when(value ? String(value) : null);
     if (key === "alerts" || key === "events")
       return (
         <button
@@ -784,7 +791,7 @@ function Inventory(props: Props) {
         title={sensors ? "Sensor health" : "All endpoints"}
         subtitle={
           sensors
-            ? "This view tracks event traffic. Open Deployments for native heartbeats and reported policies."
+            ? "Compare service check-ins with traffic received by this console. Open a host to inspect its rules."
             : "Manage Windows hosts, collection modes and desired policy assignments."
         }
       >
@@ -811,10 +818,18 @@ function Inventory(props: Props) {
           <button onClick={() => go("deployments")}>Deployments</button>
         )}
         {admin && !sensors && (
-          <button className="primary" onClick={() => change({ action: "add" })}>
-            <Plus size={16} />
-            Add endpoint
-          </button>
+          <>
+            <button
+              title="Manual configuration"
+              onClick={() => change({ action: "add" })}
+            >
+              Add endpoint
+            </button>
+            <button className="primary" onClick={() => go("enrollment")}>
+              <Plus size={16} />
+              Enroll sensor
+            </button>
+          </>
         )}
       </Header>
       <div className="stack">
@@ -822,10 +837,14 @@ function Inventory(props: Props) {
           <div className="panel pad">
             <Fields
               values={{
-                Unknown: "No verified health signal, even with recent traffic.",
+                Running:
+                  "Windows reported a running service within 15 minutes.",
+                Unknown:
+                  "No recent service report. Traffic alone cannot verify health.",
                 Stale:
-                  "Last traffic was over 24 hours ago. A quiet host may still be online.",
-                Degraded: "Recent ingestion failures require review.",
+                  "Managed check-in overdue or no traffic for 24 hours on a legacy host.",
+                Degraded:
+                  "Review setup, service, inventory or ingestion errors.",
               }}
             />
           </div>
@@ -849,7 +868,7 @@ function Inventory(props: Props) {
             <Filter
               name="Health states"
               value={params.health || ""}
-              options={["Unknown", "Stale", "Degraded"]}
+              options={["Running", "Unknown", "Stale", "Degraded"]}
               change={(health) => change({ health })}
             />
             <Filter
@@ -1235,6 +1254,14 @@ function EndpointDetails({
           "Endpoint ID": e.id,
           Created: when(e.created),
           "Configured collection": e.mode,
+          Enrollment: e.setup || "Manual",
+          "Last check-in": when(e.checked),
+          "Last service state": e.service || "Unreported",
+          "Last rule sync": e.checked
+            ? e.managed
+              ? "Managed"
+              : "Inventory only"
+            : "Unreported",
           "First seen": when(e.first_seen),
           "Last seen": when(e.last_seen),
           "Last detection": when(e.last_alert),
@@ -1262,6 +1289,10 @@ function EndpointDetails({
           <GitBranch size={16} />
           Investigate
         </button>
+        <button onClick={() => go("endpoint-rules", { endpoint })}>
+          Endpoint rules
+        </button>
+        <button onClick={() => go("telemetry", { endpoint })}>Telemetry</button>
         <button onClick={() => go("live", { endpoint })}>Live activity</button>
         <button onClick={() => go("alerts", { endpoint })}>
           {e.alerts} detections
@@ -1449,10 +1480,12 @@ function Records(parent: Props) {
     parent;
   const { id, action, view, ...params } = filters;
   const workspace = page === "workspace",
+    telemetry = page === "telemetry",
     alerts = page === "alerts";
   const limit = workspace ? "100" : "25";
   const suffix = query({ limit, ...params });
-  const path = (alerts ? "/alerts?" : "/events?") + suffix;
+  const path =
+    (telemetry ? "/telemetry?" : alerts ? "/alerts?" : "/events?") + suffix;
   const records = useQuery<Results<RecordItem>>(path, refresh);
   const detections = useQuery<Results<RecordItem>>(
     workspace ? "/alerts?" + suffix : "",
@@ -1499,16 +1532,20 @@ function Records(parent: Props) {
   const chips = Object.entries(params).filter(
     ([k]) => !["limit", "offset"].includes(k),
   );
-  const title = workspace
-    ? "Investigation workspace"
-    : alerts
-      ? "Detection feed"
-      : "Event explorer";
-  const subtitle = workspace
-    ? "Correlate records by host and process. The latest 100 records from each dataset are ordered by event time."
-    : alerts
-      ? "Review matched events, assign ownership and track triage."
-      : "Search retained telemetry, inspect source JSON and pivot to related activity.";
+  const title = telemetry
+    ? "Telemetry"
+    : workspace
+      ? "Investigation workspace"
+      : alerts
+        ? "Detection feed"
+        : "Event explorer";
+  const subtitle = telemetry
+    ? "Detections and raw events stored in Panoptic. Open a record to inspect its source JSON."
+    : workspace
+      ? "Correlate records by host and process. The latest 100 records from each dataset are ordered by event time."
+      : alerts
+        ? "Review matched events, assign ownership and track triage."
+        : "Search retained telemetry, inspect source JSON and pivot to related activity.";
   return (
     <>
       <Header title={title} subtitle={subtitle}>
@@ -1531,6 +1568,19 @@ function Records(parent: Props) {
       </Header>
       <section className="panel">
         <div className="stack inv-tools">
+          {telemetry && (
+            <div className="toolbar">
+              <div>
+                <strong>Local HTTP receiver</strong>
+                <p className="muted">
+                  Detection mode sends rule matches. Raw forwarding sends events
+                  and turns off local detection. No Elastic integration is
+                  needed.
+                </p>
+              </div>
+              <button onClick={() => go("sensors")}>Sensor health</button>
+            </div>
+          )}
           <div className="row">
             <SearchBar
               value={params.q || ""}
@@ -1566,7 +1616,7 @@ function Records(parent: Props) {
                 <Filter
                   name="Categories"
                   value={params.category || ""}
-                  options={categories}
+                  options={telemetry ? ["alert", ...categories] : categories}
                   change={(category) => change({ category })}
                 />
               )
@@ -1724,9 +1774,11 @@ function Records(parent: Props) {
               <Empty>
                 {chips.length
                   ? "No matches. Try a wider time range or fewer filters."
-                  : alerts
-                    ? "No detections received. Check the sensor setup and rule activity."
-                    : "No raw events received. Detection mode sends matches to the detection feed."}
+                  : telemetry
+                    ? "Waiting for the first batch. Check Sensor health and verify that a rule has matched."
+                    : alerts
+                      ? "No detections received. Check the sensor setup and rule activity."
+                      : "No raw events received. Detection mode sends matches to the detection feed."}
               </Empty>
             ) : (
               <div className="table-wrap">
@@ -2103,6 +2155,10 @@ function RecordDetails({
           <GitBranch size={15} />
           Process tree
         </button>
+        <button onClick={() => go("endpoint-rules", { endpoint })}>
+          Endpoint rules
+        </button>
+        <button onClick={() => go("telemetry", { endpoint })}>Telemetry</button>
         <button onClick={() => go("live", { endpoint })}>Live activity</button>
         <button onClick={() => go("alerts", { endpoint })}>
           Host detections

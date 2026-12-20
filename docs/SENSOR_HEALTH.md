@@ -4,11 +4,15 @@ Panoptic can verify a credential, the declared hostname and the arrival time of 
 
 ## Health classification
 
-The first matching condition wins. The server clock sets the 24-hour window.
+The first matching condition wins. The optional [enrollment helper](ENROLLMENT.md) reports service status and configuration separately every five minutes. Freshness uses the server clock. A service report cannot attest to rule execution.
 
 | Label | Condition | What to check |
 | --- | --- | --- |
 | Degraded | There was a recorded authenticated batch rejection in the last day and no later successful receipt. | Check host spelling, enrollment mode, schema, compression and logs on Windows. |
+| Degraded | A check-in within 15 minutes reports a service, validation or inventory problem. | Review Task Scheduler and Fibratus logs. |
+| Running | A check-in within 15 minutes reports a running service and no error. | Check Endpoint rules for pending changes. |
+| Stale | A managed report is older than 15 minutes. | Check the task, system trust and connectivity. |
+| Degraded | Setup failed without a more recent service report. | Review enrollment history. |
 | Stale | A batch was accepted previously but the last success is older than 24 hours. | Check local service status and whether a matching event was expected. |
 | Unknown | All other cases, including never seen and recently active. | Look at first and last receipts, then verify the engine on Windows. |
 

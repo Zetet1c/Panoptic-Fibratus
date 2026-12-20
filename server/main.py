@@ -16,6 +16,8 @@ from . import (
     auth,
     dashboard,
     deployments,
+    endpoint_rules,
+    enrollment,
     ingestion,
     inventory,
     investigations,
@@ -65,6 +67,8 @@ for module in (
     dashboard,
     rules,
     deployments,
+    enrollment,
+    endpoint_rules,
     live,
     investigations,
 ):

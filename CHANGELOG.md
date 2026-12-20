@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · 0.1.0 development
+## v0.2.0-rc.1
+
+- Added the private Compose setup wizard, expiring enrollment grants, checksum-verified Windows install commands and existing-host adoption.
+- Added endpoint and group decisions, built-in rule inventory, custom IOA deployment, optional scheduled check-ins and local Telemetry.
+- Schema 4 adds enrollment, rule settings and sensor reports. Snapshots invalidate unredeemed tokens. Back up before upgrading. Refresh proxy routes.
+
+## v0.1.0
 
 - Added optional direct HTTPS access over a private network through a Compose proxy, with separate operator and sensor permissions.
 - Added time-limited investigation sessions for one endpoint, evidence pins, notes, action history and JSON export. Schema 3 adds three tables and a receipt index. Back up before upgrading.

@@ -4,6 +4,16 @@
 
 Schedule a maintenance window. Endpoint forwarding may lose batches during downtime. Check the changelog and [back up first](BACKUP_RESTORE.md). Keep a copy of the deployment settings and prior Git commit.
 
+Schema 4 adds token enrollment, desired rule settings and configuration reports. Pause managed tasks while restoring a backup. Use the pre-upgrade snapshot to revert. Existing hosts keep their identity and do not become managed automatically.
+
+To test this candidate from a clean v0.1.0 checkout after backup, use the following commands. Keep the existing Compose project and volumes. The portal wizard handles private LAN and VPN installations. If you use an external proxy, use the manual build below and update the [sensor routes](ENROLLMENT.md).
+
+```sh
+git fetch origin tag v0.2.0-rc.1
+git switch --detach v0.2.0-rc.1
+sudo python3 scripts/setup.py
+```
+
 Schema 3 adds investigation history and an endpoint receipt index. Allow time and free disk space for the index on first startup. Use a pre-upgrade backup if you need to return to an earlier schema. The [optional HTTPS portal](PORTAL_ACCESS.md) uses a separate persistent volume for certificate authority data.
 
 Version 2 of the database schema adds deployment tracking. Existing hosts start with manual delivery. An older server requires a pre-upgrade snapshot. Before reverting a managed installation, [clear managed rules](DEPLOYMENTS.md#recover-or-turn-off-delivery) and verify reports. A restored database can change targets on the next poll.
@@ -27,7 +37,7 @@ For rollback, stop the upgraded service, return to the prior code in a clean che
 
 ## Uninstall
 
-Retire SIEM polling and restore backed-up local Fibratus outputs on affected Windows systems. Keep local detection enabled. Revoke credentials, take a final backup, remove the private proxy route and retire DNS and firewall entries. Remove lab CA trust from clients only after checking dependencies.
+Remove the Panoptic Sensor Check-in scheduled task from any opted-in hosts. Retire SIEM polling and restore backed-up local Fibratus outputs on affected Windows systems. Keep local detection enabled. Revoke credentials, take a final backup, remove the private proxy route and retire DNS and firewall entries. Remove lab CA trust from clients only after checking dependencies.
 
 ```sh
 docker compose --profile demo down
