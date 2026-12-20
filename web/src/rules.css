@@ -1,0 +1,137 @@
+.ru-editor .ru-source,
+.ru-editor .ru-highlight {
+  width: 100%;
+  font:
+    12px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+  padding: 14px;
+  background: #0b0c12;
+  white-space: pre;
+  overflow: auto;
+  height: clamp(220px, 42vh, 480px);
+}
+.ru-editor p {
+  margin-top: 8px;
+}
+.ru-options {
+  max-height: 32vh;
+  overflow: auto;
+}
+.ru-options > .toolbar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ru-options label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ru-options label input {
+  flex-shrink: 0;
+}
+.ru-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ru-compare .ru-highlight {
+  height: 200px;
+  margin-top: 5px;
+}
+.ru-highlight .key {
+  color: var(--accent);
+}
+.ru-highlight .string,
+.ru-highlight .boolean {
+  color: var(--green);
+}
+.ru-highlight .number {
+  color: var(--orange);
+}
+.ru-highlight .comment {
+  color: var(--muted);
+}
+.ru-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  min-width: 180px;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+}
+.ru-link svg,
+.ru-enabled {
+  color: var(--accent);
+}
+.ru-link:hover:not(:disabled) {
+  color: var(--accent);
+  background: none;
+}
+.ru-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.ru-summary > div {
+  padding: 16px 20px;
+  border-right: 1px solid var(--border);
+  font-size: 12px;
+}
+.ru-summary > div:last-child {
+  border-right: 0;
+}
+.ru-summary b {
+  display: block;
+  color: var(--text);
+  font-size: 23px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.ru-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ru-matrix section {
+  padding: 7px;
+  max-height: 420px;
+  overflow: auto;
+}
+.ru-matrix section > .toolbar {
+  padding: 8px 6px 10px;
+}
+.ru-matrix button {
+  width: 100%;
+  text-align: left;
+  display: block;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  margin-bottom: 4px;
+}
+.ru-matrix button:last-child {
+  margin-bottom: 0;
+}
+.ru-matrix button .toolbar {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.ru-seen,
+.ru-ok {
+  color: var(--green);
+}
+@media (max-width: 680px) {
+  .ru-summary,
+  .ru-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ru-summary > div {
+    padding: 10px;
+  }
+  .ru-compare {
+    display: block;
+  }
+}

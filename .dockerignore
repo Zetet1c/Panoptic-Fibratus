@@ -1,0 +1,25 @@
+# Only application source and build inputs should reach the daemon.
+**
+!requirements.txt
+!scripts/
+!scripts/snapshot.py
+!web/
+!web/**
+!server/
+!server/**
+!docs/
+!docs/**
+**/.*
+**/dist
+**/node_modules
+**/coverage
+**/__pycache__
+**/*.py[cod]
+**/*.tsbuildinfo
+**/*.sqlite*
+**/*.db*
+**/*.pem
+**/*.crt
+**/*.key
+**/setup-token
+**/data

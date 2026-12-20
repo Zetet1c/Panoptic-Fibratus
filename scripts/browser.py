@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Run after the web build with Playwright, PyYAML, Chromium and the server dependencies.
+
+On Linux, use PANOPTIC_PYTHON for a separate server interpreter and CHROMIUM for
+a system browser. Only a disposable loopback instance receives generated data.
+"""
+
+import base64
+import gzip
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+
+import yaml
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+HOST = "win11.lab.example"
+RULE = "Notepad process created"
+POLICY = "Browser test policy"
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+@contextmanager
+def local_server(data):
+    # Hand off an already bound socket to avoid races between parallel runs.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{listener.getsockname()[1]}"
+        fd = listener.fileno()
+        command = [
+            os.getenv("PANOPTIC_PYTHON", sys.executable),
+            "-m",
+            "uvicorn",
+            "server.main:app",
+            "--fd",
+            str(fd),
+            "--no-access-log",
+            "--log-level",
+            "warning",
+        ]
+        env = dict(os.environ, PANOPTIC_DATA=str(data), PANOPTIC_DEMO="0", PANOPTIC_ORIGIN="")
+        process = subprocess.Popen(command, pass_fds=(fd,), cwd=ROOT, env=env)
+        try:
+            for _ in range(100):
+                if process.poll() is not None:
+                    raise RuntimeError("Test server failed to start")
+                try:
+                    with LOCAL.open(url + "/api/v1/health", timeout=1):
+                        break
+                except urllib.error.URLError:
+                    time.sleep(0.1)
+            else:
+                raise RuntimeError("Timed out waiting for test server")
+            yield url
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def ingest(url, config):
+    assert config["forward"] is False
+    http = config["output"]["http"]
+    assert http["endpoints"] == ["https://panoptic.example/api/v1/ingest"]
+    token = base64.b64encode((http["username"] + ":" + http["password"]).encode()).decode()
+    batch = [
+        {
+            "host": HOST,
+            "name": "CreateProcess",
+            "category": "process",
+            "timestamp": datetime.now(UTC).isoformat(),
+            "ps": {"pid": 222, "name": "notepad.exe", "parent": {"name": "explorer.exe"}},
+            "meta": {"rule.name": RULE, "severity": "low"},
+        }
+    ]
+    # Test Basic + gzip against loopback. The Windows TLS path requires a separate test.
+    request = urllib.request.Request(
+        url + "/api/v1/ingest",
+        data=gzip.compress(json.dumps(batch).encode()),
+        headers={
+            "Authorization": "Basic " + token,
+            "Content-Type": "application/json",
+            "Content-Encoding": "gzip",
+        },
+    )
+    with LOCAL.open(request, timeout=5) as response:
+        assert json.load(response)["accepted"] == 1
+
+
+def exercise(page, url, data):
+    def click(name):
+        page.get_by_role("button", name=name, exact=True).click()
+
+    def nav(name):
+        page.get_by_role("link", name=name, exact=True).click()
+
+    page.set_default_timeout(8000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
+    page.goto(url)
+    password = secrets.token_urlsafe(24)
+    page.locator("input[name=token]").fill((data / "setup-token").read_text().strip())
+    for action in ("Create administrator", "Sign in"):
+        page.locator("input[name=username]").fill("browser-test")
+        page.locator("input[name=password]").fill(password)
+        click(action)
+        expect(page.get_by_role("link", name="Dashboard")).to_be_visible()
+        if action == "Create administrator":
+            click("Account")
+            click("Sign out")
+    print("Administrator setup, logout and login passed.")
+
+    dialog = page.get_by_role("dialog")
+    nav("All endpoints")
+    click("Add endpoint")
+    page.get_by_label("Windows hostname").fill(HOST)
+    page.get_by_label("HTTPS address reachable from Windows").fill("https://panoptic.example")
+    click("Generate configuration")
+    with page.expect_download() as download:
+        click("Download YAML")
+    config = yaml.safe_load(download.value.path().read_text())
+    ingest(url, config)
+    click("Verify connection")
+    expect(dialog.get_by_role("status")).to_contain_text("Traffic received")
+    click("Close")
+    nav("Detection feed")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    search = page.get_by_role("searchbox")
+    search.fill("nonexistent.example")
+    search.press("Enter")
+    expect(page.get_by_text("No matches.", exact=False)).to_be_visible()
+    search.fill("notepad.exe")
+    search.press("Enter")
+    click(RULE)
+    dialog.get_by_role("combobox", name="Status").select_option("Investigating")
+    click("Save triage")
+    expect(dialog.get_by_text("Investigating", exact=True).first).to_be_visible()
+    dialog.get_by_label("Investigation note").fill("Test evidence reviewed")
+    click("Add note")
+    expect(dialog.get_by_text("Test evidence reviewed", exact=True)).to_be_visible()
+    click("Close")
+    print("Enrollment, generated configuration, batch ingestion, feed, search and triage passed.")
+
+    nav("Live activity")
+    click(RULE)
+    expect(dialog).to_contain_text("notepad.exe")
+    expect(dialog.get_by_role("button", name="Inspect evidence")).to_be_visible()
+    click("Close")
+    nav("Detection rules")
+    click("New rule")
+    click("Validate")
+    expect(dialog.get_by_role("status")).to_contain_text("Valid structure")
+    click("Publish rule")
+    click(RULE)
+    source = page.get_by_label("Rule YAML")
+    source.fill(source.input_value().replace("1.0.0", "1.0.1"))
+    click("Publish rule")
+    expect(page.get_by_role("table")).to_contain_text("v2")
+    nav("Detection policies")
+    click("New policy")
+    page.get_by_label("Policy name").fill(POLICY)
+    dialog.get_by_role("checkbox").check()
+    click("Publish policy")
+    click(POLICY)
+    dialog.get_by_label("Description").fill("Second revision")
+    click("Publish policy")
+    expect(page.get_by_role("table")).to_contain_text("v2")
+    click(POLICY)
+    expect(dialog.get_by_label("Description")).to_have_value("Second revision")
+    expect(dialog.get_by_role("checkbox")).to_be_checked()
+    click("Close")
+    assert page.request.patch(url + "/api/v1/endpoints", data={"ids": [1], "policy_id": 1}).ok
+    nav("Deployments")
+    table = page.get_by_role("table")
+    expect(table).to_contain_text(POLICY)
+    for action, submit in [
+        ("latest", "Follow latest"),
+        ("pin", "Pin revision"),
+        ("clear", "Request clear"),
+    ]:
+        page.get_by_label("Select " + HOST, exact=True).check()
+        click("Configure delivery")
+        dialog.get_by_label("Delivery preference").select_option(action)
+        if action == "pin":
+            dialog.get_by_role("combobox", name="Published revision", exact=True).select_option("1")
+        click(submit)
+        expect(dialog).not_to_be_visible()
+        expect(table).to_contain_text("pending", ignore_case=True)
+        expect(table).to_contain_text(
+            {"latest": "Follow latest", "pin": "Pinned", "clear": "Delivery disabled"}[action]
+        )
+    print("Live record review, follow, pin and clear requests passed.")
+    page.goto(url + "/api/docs")
+    expect(page.locator(".opblock-summary-path").first).to_be_visible(timeout=12000)
+    expect(page.get_by_text("/api/v1/alerts", exact=True).first).to_be_visible()
+    assert not errors, f"Uncaught browser errors: {len(errors)}"
+    print("Rule validation, rule and policy publication and revision passed.")
+
+
+def main():
+    if not (ROOT / "web/dist/index.html").exists():
+        raise SystemExit("Build the console first with npm run build in web/")
+    with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
+        data = Path(directory)
+        with local_server(data) as url:
+            browser = playwright.chromium.launch(
+                executable_path=os.getenv("CHROMIUM") or shutil.which("chromium")
+            )
+            try:
+                exercise(browser.new_page(), url, data)
+            finally:
+                browser.close()
+
+
+if __name__ == "__main__":
+    main()

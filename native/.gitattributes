@@ -1,0 +1,2 @@
+# A unified diff must retain the leading space on unchanged lines.
+bootstrap.patch text eol=lf -whitespace

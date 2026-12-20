@@ -2,12 +2,21 @@
 
 The first milestone is a self-hosted defensive console for Fibratus. Keep Windows instrumentation and rule execution in the native sensor. Preserve local detection by default. Separate configuration intent, observed activity and verified deployment evidence.
 
-- [ ] Inspect the pinned upstream release, including detection and forwarding behavior.
-- [ ] Ship a loopback-only Compose deployment with durable migrations, one-time setup, role checks, retention and audit.
-- [ ] Verify authenticated ingestion, source isolation, inventory, dashboard and triage.
-- [ ] Build alert-only rules, policy exports, onboarding and group assignments.
-- [ ] Exercise cursor polling, Elastic mapping, synthetic demo and investigations.
-- [ ] Review the rendered console, exercise the API and database, run container checks, and record results and limitations.
-- [ ] Validate on Windows 11 and an independent Elastic deployment when those environments are available.
+- [x] Inspect the pinned upstream release, including detection and forwarding behavior.
+- [x] Ship a loopback-only Compose deployment with durable migrations, one-time setup, role checks, retention and audit.
+- [x] Verify authenticated ingestion, source isolation, inventory, dashboard and triage.
+- [x] Build alert-only rules, policy exports, onboarding and group assignments.
+- [x] Exercise cursor polling, Elastic mapping, synthetic demo and investigations.
+- [x] Review the rendered console, exercise the API and database, run container checks, and record results and limitations.
+- [ ] Validate live Windows 11 service behavior, Elastic Fleet and Splunk HEC on independent deployments.
+
+## Managed policy and investigation follow-up
+
+- [x] Keep the stock export workflow and add a pinned, opt-in build inside Fibratus for alert-only process rules.
+- [x] Resolve published assignments, stage and validate updates, retain a local cache and distinguish offers from sensor reports.
+- [x] Provide per-endpoint rollout, pinning, rollback, clearing, history and heartbeat visibility.
+- [x] Follow incoming activity and prepare audited analyst references for existing external tools.
+- [x] Verify the HTTPS contract, Windows compilation, synthetic native events, migration, access controls and browser workflows.
+- [ ] Verify live ETW, certificate trust, offline behavior and actual sender delivery on a dedicated Windows 11 lab VM.
 
 See PROGRESS.md in the implementation branch for evidence and remaining work.

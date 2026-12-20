@@ -1,0 +1,131 @@
+.live-guide {
+  margin-right: 4px;
+  gap: 6px;
+}
+.live-tools {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.live-tools form {
+  min-width: 0;
+}
+.live-tools select {
+  max-width: min(260px, 100%);
+}
+.live-search {
+  position: relative;
+  min-width: 0;
+}
+.live-search input {
+  padding-right: 36px;
+  width: 236px;
+}
+.live-search button {
+  position: absolute;
+  top: 50%;
+  right: 1px;
+  transform: translateY(-50%);
+}
+.live-strip {
+  padding: 10px 16px;
+}
+.live-source {
+  background: #1a1925;
+  color: #c7c4d7;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.live-source .row {
+  gap: 18px;
+}
+.live-state {
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.live-state[data-state="Following"] {
+  color: var(--green);
+}
+.live-state[data-state="Paused"],
+.live-state[data-state="Catching up"] {
+  color: #f0cb6e;
+}
+.live-state[data-state="Retrying"] {
+  color: var(--red);
+}
+.live-table {
+  max-height: 65dvh;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.live-table td,
+.live-table th {
+  padding: 10px 14px;
+  max-width: 245px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-link {
+  display: block;
+  background: none;
+  min-height: 0;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  white-space: nowrap;
+  border-radius: 2px;
+}
+.live-link:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+.live-name {
+  color: var(--text);
+}
+.live-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+  margin: 0;
+}
+.live-fields dt {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.live-fields dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.live-review {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.live-review p {
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.live-review pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .live-tools select,
+  .live-search {
+    width: 100%;
+    max-width: none;
+  }
+  .live-search input {
+    width: 100%;
+  }
+}
