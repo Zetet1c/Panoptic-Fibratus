@@ -26,6 +26,20 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or (git -C ../upstream rev-parse HEAD) -ne "c6dc23e4a73ca45dcfaa837d3ed0a27d1186ecb6") { throw "Unexpected upstream" }
           $env:FIBRATUS_SOURCE = (Resolve-Path ../upstream).Path
           go test -count=1 -mod=readonly ./...
+      - name: Check the pinned publisher and validate a synthetic configuration without registering a service
+        working-directory: enroll
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'fibratus.msi'
+          Invoke-WebRequest 'https://github.com/rabbitstack/fibratus/releases/download/v3.1.1/fibratus-3.1.1-amd64.msi' -OutFile $msi
+          if ((Get-FileHash $msi).Hash -ne 'd30003c8b7631d204e5b293965d3bf8e0f0f80f99ca0141f90782e39279b48f2') { throw "Unexpected MSI digest" }
+          if ((Get-AuthenticodeSignature $msi).Status -ne 'Valid') { throw "Invalid MSI signature" }
+          $dir = Join-Path $env:RUNNER_TEMP 'image'
+          $proc = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$dir`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Administrative extraction failed" }
+          $env:TEST_MSI = $msi
+          $env:TEST_CLI = (Get-ChildItem $dir -Recurse -Filter fibratus.exe | Select-Object -First 1).FullName
+          if (!$env:TEST_CLI) { throw "Missing Fibratus CLI" }
+          go test -v -count=1 -mod=readonly -run TestOfficialCLI .
       - name: Build and check version
         working-directory: enroll
         run: |
