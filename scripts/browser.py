@@ -159,6 +159,7 @@ def exercise(page, url, data):
     dialog = page.get_by_role("dialog")
     nav("Sensor enrollment")
     expect(page.get_by_text("Set up a trusted HTTPS address")).to_be_visible()
+    click("Advanced · Tokens & adoption")
     expect(page.get_by_role("button", name="Create token")).to_be_disabled()
     nav("All endpoints")
     click("Add endpoint")
@@ -295,6 +296,26 @@ def enrollment(page, url, data):
     page.locator("input[name=password]").fill(secrets.token_urlsafe(24))
     click("Create administrator")
     click("Enroll sensor")
+    expect(page.get_by_role("button", name="Download Windows kit")).to_be_enabled()
+    expect(page.get_by_text("Waiting for a Windows device")).to_be_visible()
+    payload = {"hostname": HOST, "version": "3.1.1"}
+    headers = {"Authorization": "Bearer pa_" + secrets.token_urlsafe(32)}
+
+    def poll():
+        result = page.request.post(url + "/api/v1/sensor/pair", data=payload, headers=headers)
+        assert result.ok
+        return result.json()
+
+    code = poll()["code"]
+    device = page.locator(".pairing-request").filter(has_text=HOST)
+    expect(device).to_be_visible(timeout=12000)
+    expect(device).not_to_contain_text(code)
+    device.get_by_label("8-digit code", exact=True).fill(code)
+    device.get_by_role("button", name="Approve", exact=True).click()
+    expect(device).to_contain_text("Waiting for registration")
+    assert poll()["approved"]
+    print("Guided Windows pairing over HTTPS passed.")
+    click("Advanced · Tokens & adoption")
     click("Already sending to Panoptic")
     expect(page.locator(".enrollment-steps pre")).to_contain_text("-adopt")
     click("New Windows host")

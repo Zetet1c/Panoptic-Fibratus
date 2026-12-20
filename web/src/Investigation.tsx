@@ -679,7 +679,7 @@ const columns = {
   checked: "Last check-in",
   service: "Last service state",
   health: "Sensor health",
-  last_seen: "Last seen",
+  last_seen: "Latest receipt",
   activity: "Traffic",
   alerts: "Detections",
   events: "Events",
@@ -689,7 +689,7 @@ const columns = {
   ip: "IP address",
   os: "OS",
   version: "Fibratus",
-  first_seen: "First seen",
+  first_seen: "First receipt",
   last_alert: "Last detection",
   last_event: "Last event",
   tags: "Tags",
@@ -728,7 +728,15 @@ function Inventory(props: Props) {
   const [visible, setVisible] = useState<Column[]>(
     sensors
       ? ["health", "checked", "last_seen", "last_alert", "last_event"]
-      : ["health", "last_seen", "alerts", "group_name", "policy_name", "mode"],
+      : [
+          "health",
+          "checked",
+          "last_seen",
+          "alerts",
+          "group_name",
+          "policy_name",
+          "mode",
+        ],
   );
   const order = (key: string) =>
     sortable.includes(key) ? (
@@ -1262,8 +1270,8 @@ function EndpointDetails({
               ? "Managed"
               : "Inventory only"
             : "Unreported",
-          "First seen": when(e.first_seen),
-          "Last seen": when(e.last_seen),
+          "First receipt": when(e.first_seen),
+          "Latest receipt": when(e.last_seen),
           "Last detection": when(e.last_alert),
           "Last telemetry": when(e.last_event),
           "IP address": e.ip,

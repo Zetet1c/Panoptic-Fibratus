@@ -23,6 +23,7 @@ import {
   when,
   type PageProps,
 } from "./ui";
+import Guided from "./Guided";
 import "./enrollment.css";
 
 type Device = {
@@ -109,34 +110,33 @@ function InstallCommand({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Setup({ data, demo }: { data: Overview; demo: boolean }) {
+function SetupWarning({ demo }: { demo: boolean }) {
+  return (
+    <section className="panel pad enrollment-warning">
+      <ShieldCheck />
+      <div>
+        <h2>
+          {demo
+            ? "Enrollment is disabled in the demo"
+            : "Set up a trusted HTTPS address"}
+        </h2>
+        <p>
+          {demo
+            ? "Use a production console with HTTPS to issue real credentials."
+            : "From your Ubuntu checkout run sudo python3 scripts/setup.py to enable the private portal. For an external proxy, set PANOPTIC_ORIGIN and recreate the service."}{" "}
+          <a href="/guide/PORTAL_ACCESS.md" target="_blank" rel="noreferrer">
+            HTTPS setup guide ↗
+          </a>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Setup({ data }: { data: Overview }) {
   const [adopt, setAdopt] = useState(false);
   return (
     <>
-      {!data.ready && (
-        <section className="panel pad enrollment-warning">
-          <ShieldCheck />
-          <div>
-            <h2>
-              {demo
-                ? "Enrollment is disabled in the demo"
-                : "Set up a trusted HTTPS address"}
-            </h2>
-            <p>
-              {demo
-                ? "Use a production console with HTTPS to issue real credentials."
-                : "From your Ubuntu checkout run sudo python3 scripts/setup.py to enable the private portal. For an external proxy, set PANOPTIC_ORIGIN and recreate the service."}{" "}
-              <a
-                href="/guide/PORTAL_ACCESS.md"
-                target="_blank"
-                rel="noreferrer"
-              >
-                HTTPS setup guide ↗
-              </a>
-            </p>
-          </div>
-        </section>
-      )}
       {data.ready && (
         <div className="row">
           <button
@@ -633,7 +633,8 @@ function Revoke({
   );
 }
 
-function Tokens({ demo }: { demo: boolean }) {
+function Console({ demo }: { demo: boolean }) {
+  const [advanced, setAdvanced] = useState(false);
   const [data, setData] = useState<Overview>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -688,7 +689,7 @@ function Tokens({ demo }: { demo: boolean }) {
     <div className="enrollment">
       <Header
         title="Sensor enrollment"
-        subtitle="Register Windows devices using temporary tokens and the official Fibratus sensor."
+        subtitle="Connect Windows devices to Panoptic with the official Fibratus sensor."
       >
         <a
           className="row"
@@ -703,29 +704,52 @@ function Tokens({ demo }: { demo: boolean }) {
           <RefreshCw />
           Refresh
         </button>
-        <button
-          className="primary"
-          disabled={!data?.ready || !!error}
-          onClick={() => {
-            setNotice("");
-            setDialog("create");
-          }}
-        >
-          <Plus />
-          Create token
-        </button>
+        {advanced && (
+          <button
+            className="primary"
+            disabled={!data?.ready || !!error}
+            onClick={() => {
+              setNotice("");
+              setDialog("create");
+            }}
+          >
+            <Plus />
+            Create token
+          </button>
+        )}
       </Header>
       <div className="stack">
+        <div
+          className="enrollment-modes"
+          role="group"
+          aria-label="Enrollment method"
+        >
+          <button aria-pressed={!advanced} onClick={() => setAdvanced(false)}>
+            <MonitorCheck /> Guided setup
+          </button>
+          <button aria-pressed={advanced} onClick={() => setAdvanced(true)}>
+            <KeyRound /> Advanced · Tokens &amp; adoption
+          </button>
+        </div>
         {error && (
           <p role="alert" className="error">
             {error} Refresh to check the latest enrollment status.
           </p>
         )}
-        {notice && <p role="status">{notice}</p>}
+        {advanced && notice && <p role="status">{notice}</p>}
         {!data && !error && <Loading />}
-        {data && (
+        {data && !data.ready && <SetupWarning demo={demo} />}
+        {data?.ready && !advanced && (
+          <Guided
+            origin={data.origin}
+            version={data.version}
+            tick={tick}
+            reload={reload}
+          />
+        )}
+        {data && advanced && (
           <>
-            <Setup data={data} demo={demo} />
+            <Setup data={data} />
             <section className="panel">
               <div className="toolbar pad">
                 <h2>Enrollment tokens · {matches.length}</h2>
@@ -888,7 +912,7 @@ function Tokens({ demo }: { demo: boolean }) {
 
 export default function Enrollment({ user, demo }: PageProps) {
   return user.role === "admin" ? (
-    <Tokens demo={demo} />
+    <Console demo={demo} />
   ) : (
     <Empty>Only administrators can manage enrollment.</Empty>
   );
