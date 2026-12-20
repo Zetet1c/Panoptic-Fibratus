@@ -558,10 +558,11 @@ export default function Rules(props: PageProps) {
         title={isRule ? "Detection rules" : "Detection policies"}
         subtitle={
           isRule
-            ? "Author and review alert-only Fibratus rules."
+            ? "Author custom IOAs here. View built-in rules and deploy published detections in Endpoint rules."
             : "Publish rule collections for managed deployments or manual export."
         }
       >
+        <button onClick={() => go("endpoint-rules")}>Endpoint rules</button>
         {!isRule && (
           <button onClick={() => go("deployments")}>Deployments</button>
         )}

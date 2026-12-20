@@ -28,6 +28,7 @@ type Count = { id?: number; name: string; count: number };
 type Stats = {
   endpoints: number;
   active: number;
+  running: number;
   stale: number;
   unknown: number;
   degraded: number;
@@ -251,12 +252,9 @@ export default function Dashboard({ go, user }: PageProps) {
           <RefreshCw />
         </button>
         {user.role === "admin" && (
-          <button
-            className="primary"
-            onClick={() => go("endpoints", { action: "add" })}
-          >
+          <button className="primary" onClick={() => go("enrollment")}>
             <Plus />
-            Add endpoint
+            Enroll sensor
           </button>
         )}
       </Header>
@@ -524,19 +522,19 @@ export default function Dashboard({ go, user }: PageProps) {
             <div>
               <h2>Sensor health</h2>
               <p className="muted">
-                Activity reflects traffic in the last 24 hours. It cannot
-                confirm sensor health.
+                Service reports expire after 15 minutes. Traffic is tracked
+                separately.
               </p>
             </div>
             <div className="row">
-              {["Degraded", "Stale", "Unknown"].map((health, i) => (
+              {["Running", "Degraded", "Stale", "Unknown"].map((health, i) => (
                 <button
                   key={health}
                   className="ghost"
                   onClick={() => go("sensors", { health })}
                 >
                   <Badge value={health} />
-                  {[d.degraded, d.stale, d.unknown][i]}
+                  {[d.running, d.degraded, d.stale, d.unknown][i]}
                 </button>
               ))}
             </div>

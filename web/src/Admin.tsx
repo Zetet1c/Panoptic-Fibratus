@@ -650,6 +650,7 @@ const docs: Record<string, string> = {
   QUICKSTART: "Quickstart",
   INSTALLATION: "Installation",
   PORTAL_ACCESS: "Direct HTTPS access",
+  ENROLLMENT: "Token enrollment and managed rules",
   FIBRATUS_SETUP: "Fibratus setup",
   ENDPOINT_ONBOARDING: "Endpoint onboarding",
   DETECTION_RULES: "Detection rules",
