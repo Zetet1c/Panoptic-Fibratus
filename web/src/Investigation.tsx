@@ -1253,6 +1253,11 @@ function EndpointDetails({
         }}
       />
       <div className="row">
+        {parent.triage && (
+          <button onClick={() => go("investigations", { endpoint })}>
+            Start session
+          </button>
+        )}
         <button onClick={() => go("workspace", { endpoint })}>
           <GitBranch size={16} />
           Investigate
@@ -2085,6 +2090,15 @@ function RecordDetails({
         }}
       />
       <div className="row">
+        {triage && (
+          <button
+            onClick={() =>
+              go("investigations", { endpoint, event: String(r.id) })
+            }
+          >
+            Start session
+          </button>
+        )}
         <button onClick={() => go("workspace", { endpoint, view: "tree" })}>
           <GitBranch size={15} />
           Process tree

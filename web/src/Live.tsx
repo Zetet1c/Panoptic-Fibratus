@@ -179,7 +179,7 @@ function Handoff({
   );
 }
 
-export default function Live({ params, go, demo }: PageProps) {
+export default function Live({ params, go, demo, user }: PageProps) {
   const endpoint = params.get("endpoint") || "";
   const category = params.get("category") || "";
   const process = params.get("process") || "";
@@ -597,6 +597,18 @@ export default function Live({ params, go, demo }: PageProps) {
                 <GitBranch />
                 Process tree
               </button>
+              {["admin", "analyst"].includes(user.role) && (
+                <button
+                  onClick={() =>
+                    go("investigations", {
+                      endpoint: id,
+                      event: String(selected.id),
+                    })
+                  }
+                >
+                  Start session
+                </button>
+              )}
               <button onClick={() => go("endpoints", { id })}>
                 Endpoint details
               </button>

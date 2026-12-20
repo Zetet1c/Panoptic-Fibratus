@@ -250,18 +250,27 @@ def test_analyst_triage_and_atomic_bulk_changes(admin):
     assert admin.get(API + "alerts?assignee=caseworker").json()["total"] == 1
 
 
-def test_migration_idempotency_and_newer_database(tmp_path):
+@pytest.mark.parametrize("previous", [1, 2])
+def test_migration_idempotency_and_newer_database(tmp_path, previous):
     with closing(core.connect(tmp_path / "migration.db")) as conn:
         core.migrate(conn)
         conn.execute("insert into groups(name) values ('Lab')")
         conn.commit()
-        for table in ("offers", "deployment_history", "deployments"):
+        tables = ["investigation_entries", "investigation_pins", "investigations"]
+        if previous == 1:
+            tables += ["offers", "deployment_history", "deployments"]
+        else:
+            conn.execute("insert into endpoints(hostname) values('test-v2')")
+            conn.execute("insert into deployments(endpoint_id,enabled) values(1,1)")
+        for table in tables:
             conn.execute(f"drop table {table}")
-        conn.execute("pragma user_version=1")
+        conn.execute("drop index endpoint_receipts")
+        conn.execute(f"pragma user_version={previous}")
         conn.commit()
         core.migrate(conn)
-        assert conn.execute("pragma user_version").fetchone()[0] == 2
-        assert conn.execute("select count(*) from deployments").fetchone()[0] == 0
+        assert conn.execute("pragma user_version").fetchone()[0] == 3
+        assert conn.execute("select count(*) from deployments").fetchone()[0] == previous - 1
+        assert conn.execute("select count(*) from investigations").fetchone()[0] == 0
         core.migrate(conn)
         assert conn.execute("select name from groups").fetchone()[0] == "Lab"
         assert conn.execute("pragma foreign_key_check").fetchone() is None

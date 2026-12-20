@@ -4,9 +4,11 @@
 
 Schedule a maintenance window. Endpoint forwarding may lose batches during downtime. Check the changelog and [back up first](BACKUP_RESTORE.md). Keep a copy of the deployment settings and prior Git commit.
 
+Schema 3 adds investigation history and an endpoint receipt index. Allow time and free disk space for the index on first startup. Use a pre-upgrade backup if you need to return to an earlier schema. The [optional HTTPS portal](PORTAL_ACCESS.md) uses a separate persistent volume for certificate authority data.
+
 Version 2 of the database schema adds deployment tracking. Existing hosts start with manual delivery. An older server requires a pre-upgrade snapshot. Before reverting a managed installation, [clear managed rules](DEPLOYMENTS.md#recover-or-turn-off-delivery) and verify reports. A restored database can change targets on the next poll.
 
-Run the following from the original checkout on its development branch. Prepend `sudo` to Docker commands where needed. Start with a clean working tree and stop if Git reports a conflict or local changes.
+Run the following from the original checkout on your chosen branch. Prepend `sudo` to Docker commands where needed. Start with a clean working tree and stop if Git reports a conflict or local changes.
 
 ```sh
 git status --short
@@ -14,7 +16,7 @@ git rev-parse HEAD
 git pull --ff-only
 docker compose config --quiet
 docker compose build --pull panoptic
-docker compose up -d --wait panoptic
+docker compose up -d --wait
 docker compose ps
 curl -fsS http://127.0.0.1:8800/api/v1/health
 ```
@@ -31,4 +33,4 @@ Retire SIEM polling and restore backed-up local Fibratus outputs on affected Win
 docker compose --profile demo down
 ```
 
-This removes containers and the Compose network. Named volumes persist. To **permanently delete both production and demo data**, first verify backups and the project name in `docker compose config`, then intentionally use `docker compose --profile demo down --volumes --rmi local`. Keep shared Docker infrastructure intact. Remove the local checkout when no local settings or other work remain there.
+This removes containers and the Compose network. Named volumes persist. To **permanently delete production and demo data and the optional portal CA**, first verify backups and the project name in `docker compose config`, then intentionally use `docker compose --profile demo down --volumes --rmi local`. Keep shared Docker infrastructure intact. Remove the local checkout when no local settings or other work remain there.

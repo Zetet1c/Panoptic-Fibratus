@@ -1,6 +1,6 @@
 # Splunk Enterprise Security
 
-Run one collector per feed on a trusted integration host. The [Python example](https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/examples/poll.py) reads Panoptic over HTTPS and sends selected fields to Splunk HTTP Event Collector (HEC). The console manages polling keys. The collector holds the destination token and checkpoint.
+Run one collector per feed on a trusted integration host. The [Python example](https://github.com/arhodges20/Panoptic-Fibratus/blob/main/examples/poll.py) reads Panoptic over HTTPS and sends selected fields to Splunk HTTP Event Collector (HEC). The console manages polling keys. The collector holds the destination token and checkpoint.
 
 ## Set up a small test
 

@@ -8,6 +8,8 @@ Open **Live activity** to follow detections and events Panoptic has received. Al
 2. Choose a category or enter an exact process name such as `notepad.exe` and press Enter. Selecting a host or process in the table filters directly. A bookmark such as `#live?endpoint=1&category=alert` opens that host's detections. Filter changes restart the feed at the latest records.
 3. Select a record name to pause and compare its event time with the time Panoptic received it. **Inspect evidence** opens the stored record. **Process tree** opens the host's workspace. Close the dialog to continue following, or use **Pause** and **Resume** for a longer review.
 
+Analysts and administrators can choose **Start session** on a record to open a [time-limited investigation](INVESTIGATIONS.md) with that record pinned.
+
 The table presents the newest receipts first. A delayed event can appear above events with newer sensor timestamps. **Last check** measures the last successful read from Panoptic. Check the host's ingestion mode, last accepted batch and last rejection when investigating a quiet feed. A detections-only host may report nothing for an extended period even when healthy. See [Sensor health](SENSOR_HEALTH.md).
 
 The browser checks every three seconds while visible and following. It checks every half second while catching up and retries errors after ten seconds. A hidden tab or an open record pauses polling. Resuming continues from the previous cursor, subject to retention. The initial view shows up to 100 matches from the latest 5,000 record IDs. This tab keeps at most 300 rows. Use **Workspace** for older evidence.

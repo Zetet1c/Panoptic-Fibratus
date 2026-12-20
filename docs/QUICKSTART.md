@@ -3,13 +3,13 @@
 Use an Ubuntu VM with Docker Engine 28+ and Docker Compose v2. See [Installation](INSTALLATION.md) for a clean VM, private HTTPS and Windows certificate trust.
 
 ```sh
-git clone --branch codex/panoptic-initial-development https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch main https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 docker compose up -d --build --wait
 docker compose exec panoptic cat /data/setup-token
 ```
 
-Open <http://127.0.0.1:8800> on the host. For a remote VM, run this on your workstation and keep the SSH session open.
+For a remote VM, [enable direct HTTPS access](PORTAL_ACCESS.md) and bookmark your LAN or VPN address. The default loopback setup works locally at <http://127.0.0.1:8800>. For a temporary tunnel, run this on your workstation and keep the SSH session open.
 
 ```sh
 ssh -N -L 127.0.0.1:8800:127.0.0.1:8800 your-user@your-vm

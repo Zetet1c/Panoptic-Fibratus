@@ -7,7 +7,7 @@ flowchart LR
     S[Windows Fibratus] -->|HTTPS Basic JSON batches| P[Private TLS proxy]
     A[Analyst browser] -->|HTTPS cookie| P
     I[SIEM collector] -->|HTTPS scoped GET| P
-    P -->|Loopback| V[FastAPI]
+    P -->|Private Docker network or loopback| V[FastAPI]
     V --> D[(SQLite WAL)]
     V --> W[Local static console and guides]
     A -->|Reviewed policy ZIP via operator| S
@@ -22,7 +22,7 @@ flowchart LR
 - The dashboard aggregates event time into 24 intervals. Polling uses increasing database IDs so late-arriving evidence is discoverable. Content search scans retained text including raw JSON. The chronological workspace correlates by host, process names and observed parent IDs. PID reuse and missing parents limit the tree. Inspect the underlying records before drawing conclusions.
 - The hourly maintenance job expires data by server receipt time. The database can reuse deleted pages. Monitor disk space including the WAL and space for snapshots. The age limit cannot protect against a sudden volume spike. A saturated receiver can reject batches that the sensor never replays.
 
-## Schema version 2
+## Schema version 3
 
 SQLite foreign keys and WAL are enabled. Startup initializes tables under a migration transaction, checks `PRAGMA user_version`, and refuses a newer database. The demo uses a separate file and volume. Read [backup and recovery](BACKUP_RESTORE.md) before schema changes.
 
@@ -39,10 +39,13 @@ SQLite foreign keys and WAL are enabled. Startup initializes tables under a migr
 | deployments | One row per participating endpoint. Delivery choice, optional pin, heartbeat, last active digest and last error. |
 | offers | Endpoint and content digest map to policy ID and revision. Retained for offline reports until credential rotation. |
 | deployment_history | Timestamped requests, offers, connection, activation and error history. Expires with the detection retention window. |
+| investigations | Session ID, owner and endpoint, reason, opening time, deadline and optional early close. |
+| investigation_entries | Session actions and notes by actor and server time. Cascade on session expiry cleanup. |
+| investigation_pins | Session and event references. Removing either removes the pin. |
 | audit | Monotonic ID, actor, server timestamp, operation and bounded detail. |
 
 ## Module map
 
-`server/main.py` assembles the application. `core.py` provides database lifecycle and authorization, `auth.py` manages credentials, and `schemas.py` defines polling responses. `ingestion.py` handles transport while `fibratus.py` holds the pinned wire contract. Inventory, records, dashboard and rules have separate routers. `deployments.py` resolves publications and handles the [native sync client](../native/client/client.go). `live.py` pages through received records and prepares local handoffs. Demo generation is isolated in `demo.py`. The console lives under `web/src` and collectors run independently from `examples`.
+`server/main.py` assembles the application. `core.py` provides database lifecycle and authorization, `auth.py` manages credentials, and `schemas.py` defines polling responses. `ingestion.py` handles transport while `fibratus.py` holds the pinned wire contract. Inventory, records, dashboard and rules have separate routers. `deployments.py` resolves publications and handles the [native sync client](../native/client/client.go). `live.py` pages through received records and prepares local handoffs. The [investigation router](../server/investigations.py) records analyst sessions and scoped evidence queries. Demo generation is isolated in `demo.py`. The console lives under `web/src` and collectors run independently from `examples`.
 
 SQLite avoids a separate database server, database account and bootstrapping service on a small VM. One writer serializes changes. For sustained fleet telemetry, measure queue pressure, database growth and query latency before considering a PostgreSQL migration or durable broker. No throughput benchmark is claimed.

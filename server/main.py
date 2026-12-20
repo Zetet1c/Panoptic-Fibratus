@@ -12,7 +12,17 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from markdown_it import MarkdownIt
 
-from . import auth, dashboard, deployments, ingestion, inventory, live, records, rules
+from . import (
+    auth,
+    dashboard,
+    deployments,
+    ingestion,
+    inventory,
+    investigations,
+    live,
+    records,
+    rules,
+)
 from .auth import SignedIn
 from .core import ROOT, VERSION, initialize, prune
 
@@ -47,7 +57,17 @@ app = FastAPI(
     lifespan=lifespan,
     description="Use your console session or a scoped Bearer key for polling. Ingest accepts per-endpoint HTTP Basic credentials over TLS.",
 )
-for module in (auth, inventory, ingestion, records, dashboard, rules, deployments, live):
+for module in (
+    auth,
+    inventory,
+    ingestion,
+    records,
+    dashboard,
+    rules,
+    deployments,
+    live,
+    investigations,
+):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -133,7 +153,7 @@ def guide(name: str, user: SignedIn):
     body = md.renderer.render(tokens, md.options, {})
     body = body.replace(
         'href="../',
-        'href="https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/',
+        'href="https://github.com/arhodges20/Panoptic-Fibratus/blob/main/',
     )
     return HTMLResponse(f"""<!doctype html><meta charset=utf-8>
     <meta name="viewport" content="width=device-width, initial-scale=1">
