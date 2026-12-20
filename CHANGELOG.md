@@ -2,6 +2,9 @@
 
 ## Unreleased · 0.1.0 development
 
+- Added optional direct HTTPS access over a private network through a Compose proxy, with separate operator and sensor permissions.
+- Added time-limited investigation sessions for one endpoint, evidence pins, notes, action history and JSON export. Schema 3 adds three tables and a receipt index. Back up before upgrading.
+
 - Added a single-container deployment, SQLite migrations, private first-run setup, four interactive roles and scoped SIEM keys.
 - Added Fibratus 3.1.1 HTTP batch ingestion, inventory, health classification, triage, event search and process timelines.
 - Added alert-only YAML revisions, pinned policies, manual export and an Enterprise ATT&CK 16.1 matrix.

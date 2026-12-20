@@ -32,7 +32,7 @@ Use Docker Engine 28+ for [loopback publication isolation](https://docs.docker.c
 ## Start the console
 
 ```sh
-git clone --branch codex/panoptic-initial-development https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch main https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 sudo docker compose up -d --build --wait
 sudo docker compose ps
@@ -42,7 +42,9 @@ sudo docker compose exec panoptic cat /data/setup-token
 
 The build needs outbound HTTPS to GitHub, Docker Hub, npm and PyPI including package download hosts. No Node or Python installation is required on the VM. Startup creates the production Docker volume and migrates the SQLite schema. Copy the one-time setup token in a private terminal. Never paste it into logs or support tickets.
 
-From an administrator workstation open a tunnel, replacing the SSH destination.
+For direct browser access follow [Open Panoptic over your LAN or VPN](PORTAL_ACCESS.md). It covers a persistent HTTPS listener on the VM with a workstation allowlist and optional sensor subnet. Skip the tunnel instructions below when using this option.
+
+For a temporary loopback connection, open a tunnel from the administrator workstation, replacing the SSH destination.
 
 ```sh
 ssh -N -L 127.0.0.1:8800:127.0.0.1:8800 your-user@your-vm
@@ -61,7 +63,7 @@ Keep ports 8800 and 8801 bound to loopback. Block inbound Internet access. Use t
 
 ## Private HTTPS
 
-Use an existing trusted TLS proxy or the Caddy lab example below. Configure a DNS name, certificate with a matching subject alternative name, and full chain. Proxy to `http://127.0.0.1:8800` on the same host. Preserve the Host, Origin, Authorization and Content-Encoding headers. Avoid recording authorization headers, cookies, request bodies or query strings. Never publish demo.
+The [Compose portal](PORTAL_ACCESS.md) automatically sets the origin and handles HTTPS. If you enabled it, skip the rest of this section. For an independently managed proxy use an existing trusted TLS proxy or the Caddy lab example below. Configure a DNS name, certificate with a matching subject alternative name, and full chain. Proxy to `http://127.0.0.1:8800` on the same host. Preserve the Host, Origin, Authorization and Content-Encoding headers. Avoid recording authorization headers, cookies, request bodies or query strings. Never publish demo.
 
 Set the exact external origin, without a path, in `.env`. The following creates a new file only on a clean installation. For an existing deployment edit the single `PANOPTIC_ORIGIN` entry. Replace `panoptic.home.arpa` throughout with the DNS name pointing to your VM.
 

@@ -13,19 +13,21 @@ A self-hosted security console for [Fibratus](https://github.com/rabbitstack/fib
 Use a private Ubuntu Server 24.04 VM with Docker Engine 28+, the Compose plugin, Git, two virtual CPUs, 4 GB RAM and local SSD space for events and a snapshot. A 4-core, 8 GB VM provides more room for building and investigation queries. The [installation guide](docs/INSTALLATION.md) starts with a clean VM.
 
 ```sh
-git clone --branch codex/panoptic-initial-development https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch main https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 docker compose up -d --build --wait
 docker compose exec panoptic cat /data/setup-token
 ```
 
-Use `sudo docker` if required on your VM. The console binds to loopback. From your workstation, replace the SSH destination and leave this command running.
+**Open directly over your LAN or VPN.** Follow [Direct HTTPS access](docs/PORTAL_ACCESS.md) to enable the optional Compose proxy, allow your workstation and trust the private CA once. Bookmark the private IP or DNS URL. Normal sign-in needs no tunnel. For an existing deployment, back up before upgrading.
+
+The default installation binds to loopback. Use `sudo docker` if required on your VM. For temporary SSH access, replace the destination below and leave this command running.
 
 ```sh
 ssh -N -L 127.0.0.1:8800:127.0.0.1:8800 your-user@your-vm
 ```
 
-Open [127.0.0.1:8800](http://127.0.0.1:8800). Enter the setup token privately and create the first administrator with a unique password of 12–128 characters. Setup consumes the token. There are no default credentials. The production inventory starts empty.
+Open your configured HTTPS URL or, for loopback access, [127.0.0.1:8800](http://127.0.0.1:8800). Enter the setup token privately and create the first administrator with a unique password of 12–128 characters. Setup consumes the token. There are no default credentials. The production inventory starts empty.
 
 ### Explore with sample data
 
@@ -54,6 +56,9 @@ Open **Detection feed**, select the Word and PowerShell example, then inspect th
 - **Stock Fibratus 3.1.1** uses [reviewed ZIP exports](docs/POLICIES.md). The official MSI cannot retrieve or acknowledge new policies from Panoptic.
 - **Optional Windows lab build** adds [automatic deployment](docs/DEPLOYMENTS.md) inside Fibratus. [Build and opt in locally](native/README.md), then use **Deployments** to follow, pin, roll back or clear up to 64 alert-only process rules. Compare the selected revision, sensor report, heartbeat and history. Keep local rules enabled. Live Windows capture remains unverified.
 - **[Live activity](docs/LIVE_INVESTIGATION.md)** follows incoming records, filters by host and process, and prepares an audited reference for a human analyst to review in Kibana or Microsoft Defender. Panoptic has no interactive response shell or host containment controls.
+- **[Investigation sessions](docs/INVESTIGATIONS.md)** let analysts review a single endpoint for 15, 30 or 60 minutes. Pin retained events, record notes and download an audited JSON summary.
+
+![Investigation session with synthetic activity, pin history and analyst notes](docs/screenshots/investigation-session.png)
 
 ![Synthetic deployment status with desired and reported revisions](docs/screenshots/deployments.png)
 
@@ -84,7 +89,7 @@ flowchart LR
 
 | Task | Guides |
 | --- | --- |
-| Deploy | [Quickstart](docs/QUICKSTART.md) · [Installation and TLS](docs/INSTALLATION.md) · [Onboarding](docs/ENDPOINT_ONBOARDING.md) |
+| Deploy | [Quickstart](docs/QUICKSTART.md) · [Installation and TLS](docs/INSTALLATION.md) · [Direct HTTPS access](docs/PORTAL_ACCESS.md) · [Onboarding](docs/ENDPOINT_ONBOARDING.md) |
 | Manage | [Rules](docs/DETECTION_RULES.md) · [Policies](docs/POLICIES.md) · [Deployments](docs/DEPLOYMENTS.md) · [Sensor health](docs/SENSOR_HEALTH.md) · [Live activity](docs/LIVE_INVESTIGATION.md) |
 | Maintain | [Backup and restore](docs/BACKUP_RESTORE.md) · [Upgrading and uninstall](docs/UPGRADING.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) |
 | Understand | [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY_ARCHITECTURE.md) · [Limitations](docs/LIMITATIONS.md) · [Roadmap](docs/ROADMAP.md) |

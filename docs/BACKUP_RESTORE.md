@@ -2,7 +2,7 @@
 
 ## Online snapshot
 
-Run from the installed checkout with Docker access after administrator setup. Use `sudo docker` if required. The bundled tool uses SQLite's online backup API and runs integrity and foreign key checks. It removes browser sessions from the copy. The live database and active sessions remain untouched. Leave room in both the Docker data volume and backup destination for a full extra database.
+Run from the installed checkout with Docker access after administrator setup. Use `sudo docker` if required. The bundled tool uses SQLite's online backup API and runs integrity and foreign key checks. It removes browser sessions from the copy. Investigation notes, session history and pin references are included. The optional HTTPS proxy’s private CA is stored separately in the portal volume. Preserve that volume or distribute a newly verified public root after recovery. The live database and active sessions remain untouched. Leave room in both the Docker data volume and backup destination for a full extra database.
 
 ```sh
 (
@@ -36,6 +36,7 @@ Stop if either step fails. For backups moved between hosts, compare the recorded
 
 ```sh
 export COMPOSE_PROJECT_NAME=panoptic-recovery
+export COMPOSE_FILE=compose.yaml
 export PANOPTIC_PORT=18880
 export PANOPTIC_ORIGIN=
 docker compose build panoptic &&
@@ -46,4 +47,4 @@ docker compose build panoptic &&
 
 Startup immediately applies retention. Verify login with the account state at backup time, audit history, inventory, rules and sample record counts. Reconcile user access, API keys, endpoint credentials and SIEM cursors before reconnecting clients. An older backup can restore previously revoked access and rewind IDs. Rotate any credential changed or revoked since the backup. Review the missing time range with downstream consumers.
 
-For a production cutover, stop the old project from its original shell after a final backup. Persist the recovery project name in the restored checkout's `.env`. Set the HTTPS origin and proxy target port to the intended values, unset temporary shell overrides, and run `docker compose up -d --wait panoptic`. Confirm the name and mounted volume with `docker compose config`. Keep the original volume offline until recovery is verified. For a drill, run `docker compose down` in the recovery shell and close that shell.
+For a production cutover, stop the old project from its original shell after a final backup. Persist the recovery project name in the restored checkout's `.env`. Unset temporary shell overrides, including `COMPOSE_FILE`. For the [Compose portal](PORTAL_ACCESS.md) verify the CA and volume for the new project before enabling it. For an external proxy set the origin and backend port. Run `docker compose up -d --wait`. Confirm the name and mounted volume with `docker compose config`. Keep the original volume offline until recovery is verified. For a drill, run `docker compose down` in the recovery shell and close that shell.

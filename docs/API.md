@@ -83,7 +83,7 @@ One key can have multiple scopes. All retained records in each selected dataset 
 
 ### Collector examples
 
-The [standard-library collector](https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/examples/poll.py) supports Python 3.11+ and emits selected fields to JSON lines, [Elastic](ELASTIC_INTEGRATION.md) or [Splunk](SPLUNK_INTEGRATION.md). For JSON lines use a trusted account and run from the repository root.
+The [standard-library collector](https://github.com/arhodges20/Panoptic-Fibratus/blob/main/examples/poll.py) supports Python 3.11+ and emits selected fields to JSON lines, [Elastic](ELASTIC_INTEGRATION.md) or [Splunk](SPLUNK_INTEGRATION.md). For JSON lines use a trusted account and run from the repository root.
 
 ```bash
 umask 077
@@ -125,3 +125,12 @@ Paths below are relative to `/api/v1`. Collector keys cannot access these routes
 - Administrators can `POST /deployments` with `{"ids":[1],"enabled":true,"pinned_version":2}`. Omit the pin to follow the latest published assignment. Disable with `{"ids":[1],"enabled":false}` to request an empty managed set. A request updates up to 500 targets transactionally. The response counts requested changes.
 - The optional native client uses `POST /sensor/sync` with HTTPS Basic enrollment credentials, a matching hostname, engine version and optional active digest, failed digest and error code. The response carries a JSON string bundle and its SHA-256 digest, or empty strings. Only previously offered digests for that endpoint can establish reported state. The sensor limit is 12 requests per minute. Raw enrollments and demo synchronization are blocked.
 - Console users can follow `GET /live`. Analysts and administrators can prepare a review reference via `POST /live/handoff`. See [cursor and handoff details](LIVE_INVESTIGATION.md#console-api).
+
+### Investigation sessions
+
+All routes below require an administrator or analyst browser session. Analysts can only see their own sessions. Administrators can read, export and close any session. Only the owner of an active session can query, pin and take notes.
+
+- `GET /investigations` accepts optional `state` (active, closed or expired), `offset` and `limit` (1–100). `POST /investigations` with `{"endpoint_id":1,"reason":"Review alert","minutes":30}` starts a session. An optional `event_id` pins a record from that host.
+- `GET /investigations/{id}` returns the host summary, remaining pinned records and chronological history. Append the following paths for JSON POST requests.
+- `/query` accepts `{"view":"alerts","minutes":1440,"process":"notepad.exe"}`. Views are recent, alerts, process, network, file and registry. Minutes can be 15, 60, 1440 or 10080. The process filter is optional. Results include `items`, `more`, `checked` and `history`.
+- `/pins` accepts `{"event_id":1,"pinned":true}`. Use false to unpin. `/notes` accepts `{"body":"Reviewed activity"}`. POST `{}` to `/close` or `/export`. See [session limits and retention](INVESTIGATIONS.md#limits-and-retention).

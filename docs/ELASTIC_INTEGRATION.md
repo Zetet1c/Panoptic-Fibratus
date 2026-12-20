@@ -1,6 +1,6 @@
 # Elastic Security
 
-Use one collector per feed. Elastic Agent can import alerts directly with the [Custom API using Common Expression Language integration](https://www.elastic.co/docs/reference/integrations/cel). The [Python collector](https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/examples/poll.py) also handles events and audit entries. Both poll the Panoptic management server. Neither installs anything on the Windows sensor.
+Use one collector per feed. Elastic Agent can import alerts directly with the [Custom API using Common Expression Language integration](https://www.elastic.co/docs/reference/integrations/cel). The [Python collector](https://github.com/arhodges20/Panoptic-Fibratus/blob/main/examples/poll.py) also handles events and audit entries. Both poll the Panoptic management server. Neither installs anything on the Windows sensor.
 
 ## Before you start
 
@@ -36,7 +36,7 @@ Add **Custom API using Common Expression Language** to an Elastic Agent policy a
 | Resource interval | `1m` |
 | Token Auth Type | `Bearer` |
 | Token Auth Value | Panoptic API key, without prefix |
-| Program | Paste [alerts.cel](https://github.com/arhodges20/Panoptic-Fibratus/blob/codex/panoptic-initial-development/examples/alerts.cel) |
+| Program | Paste [alerts.cel](https://github.com/arhodges20/Panoptic-Fibratus/blob/main/examples/alerts.cel) |
 | Ingest Pipeline | `panoptic-alerts-v1` |
 | Initial CEL state | Leave empty |
 | Tags | Include `forwarded` so host fields identify the endpoint |
