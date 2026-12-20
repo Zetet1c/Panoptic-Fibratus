@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -43,7 +44,8 @@ func seal(content []byte) []byte {
 func readManaged(raw []byte, origin string) (*yaml.Node, string, error) {
 	_, content, ok := bytes.Cut(raw, []byte("\n"))
 	var doc yaml.Node
-	if !ok || !bytes.Equal(raw, seal(content)) || yaml.Unmarshal(content, &doc) != nil || len(doc.Content) != 1 {
+	dec := yaml.NewDecoder(bytes.NewReader(content))
+	if !ok || !bytes.Equal(raw, seal(content)) || dec.Decode(&doc) != nil || dec.Decode(new(yaml.Node)) != io.EOF || len(doc.Content) != 1 {
 		return nil, "", badConfig
 	}
 	root := doc.Content[0]
@@ -200,4 +202,30 @@ func (d device) checkin(service string, observed map[string]string, stage string
 	var p plan
 	err := d.post("sensor/check-in", "", map[string]any{"hostname": d.host, "version": sensorVersion, "observed": observed, "error": stage, "managed": managed, "service": service}, &p)
 	return p, err
+}
+
+// Adoption requires an existing, matching detection-mode Panoptic output.
+// Never send credentials to a new origin or take over unrelated rule paths.
+func adoption(raw []byte, origin string) (*yaml.Node, string, error) {
+	if len(raw) > 2<<20 {
+		return nil, "", badConfig
+	}
+	if bytes.HasPrefix(raw, []byte("# Panoptic 1 ")) {
+		_, raw, _ = bytes.Cut(raw, []byte("\n"))
+	}
+	root, password, err := readManaged(seal(raw), origin)
+	if err != nil || !plainYAML(root, 0) || !optionalBool(field(root, "forward"), "false") {
+		return nil, "", badConfig
+	}
+	http := field(field(root, "output"), "http")
+	user := field(http, "username")
+	if user == nil || user.Value != "panoptic" || field(http, "enabled") == nil || !optionalBool(field(http, "enabled"), "true") {
+		return nil, "", badConfig
+	}
+	rules := ruleSection(root)
+	urls := field(rules, "from-urls")
+	if rules == nil || !optionalBool(field(rules, "enabled"), "true") || (urls != nil && urls.Tag != "!!null" && (urls.Kind != yaml.SequenceNode || len(urls.Content) > 0)) {
+		return nil, "", badConfig
+	}
+	return root, password, nil
 }

@@ -137,9 +137,16 @@ func preflight() error {
 	if err != nil {
 		return errors.New("cannot read existing Fibratus configuration")
 	}
-	_, err = renderConfig(original, "https://example.invalid", "ps_"+strings.Repeat("A", 43), "")
+	candidate, err := renderConfig(original, "https://example.invalid", "ps_"+strings.Repeat("A", 43), "")
 	if err != nil {
 		return errors.New("existing configuration requires manual review before enrollment")
+	}
+	root, _, err := readManaged(seal(candidate), "https://example.invalid")
+	if err != nil {
+		return err
+	}
+	if _, err := inspectRules(l.root, root); err != nil {
+		return errors.New("review existing rules before token enrollment; expected the stock 3.1.1 pack")
 	}
 	return nil
 }
@@ -353,13 +360,7 @@ func install(origin, credential string, rules []client.Rule) (string, error) {
 		return "install", err
 	}
 	if s == nil {
-		if err = installMSI(filepath.Dir(l.root)); err != nil {
-			return "install", err
-		}
-		s, err = l.inspect()
-		if err != nil || s == nil {
-			return "install", errors.New("could not confirm installed Fibratus service and version")
-		}
+		return "install", errors.New("Fibratus service not found after preflight")
 	}
 	defer s.Close()
 	original, err := os.ReadFile(l.config)
@@ -541,4 +542,62 @@ func schedule(origin string) error {
 	}
 	fmt.Println("Registered Panoptic Sensor Check-in every five minutes. Manage or remove it in Task Scheduler.")
 	return nil
+}
+
+func adopt(origin, host string) error {
+	l, err := installation()
+	if err != nil {
+		return err
+	}
+	s, err := l.inspect()
+	if err != nil || s == nil {
+		return errors.New("adoption requires a running stock installation")
+	}
+	defer s.Close()
+	raw, err := os.ReadFile(l.config)
+	if err != nil {
+		return badConfig
+	}
+	root, password, err := adoption(raw, origin)
+	if err != nil {
+		return err
+	}
+	inv, err := inspectRules(l.root, root)
+	if err != nil {
+		return errors.New("verify stock files, local rules and paths before adoption")
+	}
+	d := device{origin, host, password}
+	if _, err = d.checkin("running", inv.observed, "", false); err != nil {
+		return err
+	}
+	dir, err := staging(l.root)
+	if err != nil {
+		return err
+	}
+	_, err = stageConfig(l, s, dir, raw, nil, func(string) ([]byte, error) { return yaml.Marshal(root) })
+	return err
+}
+
+func ensureSensor() error {
+	l, err := installation()
+	if err != nil {
+		return err
+	}
+	s, err := l.inspect()
+	if err != nil {
+		return err
+	}
+	if s != nil {
+		return s.Close()
+	}
+	fmt.Println("Downloading and verifying the signed Fibratus 3.1.1 installer...")
+	if err = installMSI(filepath.Dir(l.root)); err != nil {
+		return err
+	}
+	s, err = l.inspect()
+	if err != nil || s == nil {
+		return errors.New("could not confirm installed Fibratus service and version")
+	}
+	s.Close()
+	return preflight()
 }

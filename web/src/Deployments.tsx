@@ -597,8 +597,9 @@ export default function Deployments({ params, user, go, demo }: PageProps) {
           <>
             <div className="toolbar small">
               <span>
-                Automatic delivery requires the optional Fibratus build and
-                local opt-in. Stock sensors use manual export.
+                This page manages the optional native build. For stock Fibratus
+                use <a href="#endpoint-rules">Endpoint rules</a> or a manual
+                export.
               </span>
               <span title={at}>Updated {when(at)} · Every 30s</span>
             </div>

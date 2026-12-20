@@ -190,6 +190,7 @@ def rotate(eid: int, body: Connection, request: Request, conn: DB, user: Admin):
         (eid,),
     )
     conn.execute("delete from offers where endpoint_id=?", (eid,))
+    conn.execute("delete from sensor_reports where endpoint_id=?", (eid,))
     audit(conn, user, "endpoint.rotated", eid)
     return {**result, "id": eid}
 

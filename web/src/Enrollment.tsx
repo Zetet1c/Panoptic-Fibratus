@@ -51,6 +51,8 @@ type Invite = {
 };
 type Overview = {
   items: Invite[];
+  command: string;
+  adopt_command: string;
   origin: string;
   version: string;
   installer_url: string;
@@ -95,7 +97,20 @@ function CopyValue({ label, value }: { label: string; value: string }) {
   );
 }
 
+function InstallCommand({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="stack">
+      <CopyValue label={label} value={value} />
+      <details>
+        <summary>Review PowerShell</summary>
+        <pre>{value}</pre>
+      </details>
+    </div>
+  );
+}
+
 function Setup({ data, demo }: { data: Overview; demo: boolean }) {
+  const [adopt, setAdopt] = useState(false);
   return (
     <>
       {!data.ready && (
@@ -110,7 +125,7 @@ function Setup({ data, demo }: { data: Overview; demo: boolean }) {
             <p>
               {demo
                 ? "Use a production console with HTTPS to issue real credentials."
-                : "Set PANOPTIC_ORIGIN to the HTTPS address reachable from Windows or enable the Compose portal. Recreate the service and refresh this page."}{" "}
+                : "From your Ubuntu checkout run sudo python3 scripts/setup.py to enable the private portal. For an external proxy, set PANOPTIC_ORIGIN and recreate the service."}{" "}
               <a
                 href="/guide/PORTAL_ACCESS.md"
                 target="_blank"
@@ -122,67 +137,93 @@ function Setup({ data, demo }: { data: Overview; demo: boolean }) {
           </div>
         </section>
       )}
+      {data.ready && (
+        <div className="row">
+          <button
+            className={!adopt ? "primary" : ""}
+            aria-pressed={!adopt}
+            onClick={() => setAdopt(false)}
+          >
+            New Windows host
+          </button>
+          <button
+            className={adopt ? "primary" : ""}
+            aria-pressed={adopt}
+            onClick={() => setAdopt(true)}
+          >
+            Already sending to Panoptic
+          </button>
+        </div>
+      )}
       <section className="panel enrollment-steps">
         <div>
           <h2>
             <KeyRound />
-            1. Create a token
+            {adopt ? "1. Keep your endpoint" : "1. Create a token"}
           </h2>
           <p>
-            Choose the host group and initial policy. Tokens default to one
-            device and expire after 24 hours.
+            {adopt
+              ? "Reuse your current detection host, credential and history. No new token is needed."
+              : "Choose a host group or keep the defaults for one device and 24 hours. Keep the token dialog open."}
+          </p>
+          <p>
+            Windows must trust the portal certificate. Use a stock Fibratus{" "}
+            {data.version} installation{!adopt && " or a clean Windows x64 VM"}.
           </p>
         </div>
         <div>
           <h2>
             <Download />
-            2. Verify the installer
+            2. Run as administrator
           </h2>
           <p>
-            The Windows x64 enrollment tool is an unsigned release candidate.
-            Verify its SHA-256 against the{" "}
-            <a href={data.release_url} target="_blank" rel="noreferrer">
-              release checksums ↗
-            </a>
-            .
+            Paste into elevated PowerShell. The command downloads the unsigned
+            release candidate and verifies its SHA-256 before launch.
           </p>
-          <a
-            className="row"
-            href={data.installer_url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Download /> Download installer
-          </a>
+          {data.ready && (
+            <InstallCommand
+              label={adopt ? "Copy adoption command" : "Copy install command"}
+              value={adopt ? data.adopt_command : data.command}
+            />
+          )}
         </div>
         <div>
           <h2>
             <MonitorCheck />
-            3. Enroll Windows
+            3. Confirm enrollment
           </h2>
           <p>
-            Run the tool as administrator. Enter the trusted console address and
-            paste the token at the hidden prompt. The tool targets Fibratus{" "}
-            {data.version}. Accept managed rules for five-minute service reports
-            and updates through Windows Task Scheduler.
+            Confirm <code>{data.origin || "your portal"}</code>
+            {!adopt && " and paste your token at the hidden prompt"}. Choose
+            managed rules for five-minute health reports and updates through
+            Windows Task Scheduler.
           </p>
-          {data.ready && (
-            <div className="row">
-              <code>{data.origin}</code>
-              <CopyValue label="Copy address" value={data.origin} />
-            </div>
-          )}
+          <a href="#sensors">Check sensor health</a> ·{" "}
+          <a href="#endpoint-rules">Review rules</a>
         </div>
       </section>
+      <details className="panel pad">
+        <summary>Manual download and deployment tools</summary>
+        <p>
+          <a href={data.installer_url}>Download installer</a> ·{" "}
+          <a href={data.release_url}>Release checksums</a> ·{" "}
+          <a href="/guide/ENROLLMENT.md" target="_blank" rel="noreferrer">
+            Deployment guide
+          </a>
+        </p>
+        {data.ready && <CopyValue label="Copy address" value={data.origin} />}
+      </details>
     </>
   );
 }
 
 function Issue({
+  command,
   close,
   reload,
   origin,
 }: {
+  command: string;
   close: () => void;
   reload: () => void;
   origin: string;
@@ -238,6 +279,12 @@ function Issue({
             dialog. Share it through a secure channel separately from the
             installer.
           </p>
+          <p>
+            First run this command in elevated PowerShell on the Windows host.
+            It checks the installer checksum before launch.
+          </p>
+          <InstallCommand label="Copy install command" value={command} />
+          <p>Then paste the token only at the hidden prompt.</p>
           <div className="row enrollment-secret">
             <input
               className="mono"
@@ -481,6 +528,7 @@ function Details({
                   <th>Setup status</th>
                   <th>Reported</th>
                   <th>Last receipt</th>
+                  <th>Review</th>
                 </tr>
               </thead>
               <tbody>
@@ -498,6 +546,15 @@ function Details({
                     </td>
                     <td>{when(d.reported)}</td>
                     <td>{when(d.last_seen)}</td>
+                    <td>
+                      <a href={"#endpoint-rules?endpoint=" + d.endpoint_id}>
+                        Rules
+                      </a>{" "}
+                      ·{" "}
+                      <a href={"#telemetry?endpoint=" + d.endpoint_id}>
+                        Telemetry
+                      </a>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -786,6 +843,7 @@ function Tokens({ demo }: { demo: boolean }) {
       {data && dialog === "create" && (
         <Issue
           close={close}
+          command={data.command}
           origin={data.origin}
           reload={() => {
             setPage(0);

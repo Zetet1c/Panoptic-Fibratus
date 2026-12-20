@@ -101,3 +101,15 @@
     padding: 15px;
   }
 }
+.enrollment summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.enrollment pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 230px;
+  overflow: auto;
+  background: var(--bg);
+  padding: 12px;
+}

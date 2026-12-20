@@ -49,6 +49,7 @@ func run() error {
 	file := flag.String("token-file", "", "absolute path to administrator-protected token")
 	confirm := flag.Bool("confirm", false, "approve installation without a prompt")
 	version := flag.Bool("version", false, "show version")
+	existing := flag.Bool("adopt", false, "validate and manage a stock sensor already forwarding detections to this portal")
 	managed := flag.Bool("managed", false, "opt into a visible five-minute Windows task for health and scoped rule updates")
 	sync := flag.Bool("sync", false, "check service and apply approved endpoint rules once")
 	flag.Parse()
@@ -71,6 +72,23 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if *existing {
+		if *sync || *file != "" || !windows.GetCurrentProcessToken().IsElevated() {
+			return errors.New("run adoption elevated without sync or an enrollment token")
+		}
+		if !*confirm {
+			fmt.Printf("Adopt the existing Panoptic configuration for %s at %s, verify rule inventory and restart Fibratus? [y/N] ", host, *origin)
+			var answer string
+			fmt.Scanln(&answer)
+			if !strings.EqualFold(answer, "y") {
+				return errors.New("cancelled")
+			}
+		}
+		if err := adopt(*origin, host); err != nil {
+			return err
+		}
+		return finish(*origin, host, *managed, *confirm)
+	}
 	if *sync {
 		if *managed || *file != "" || !windows.GetCurrentProcessToken().IsElevated() {
 			return errors.New("run sync elevated without an enrollment token")
@@ -92,10 +110,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	fmt.Println("Checking the portal, hostname and token...")
+	if err := checkInvitation(*origin, host, token); err != nil {
+		return err
+	}
+	if err := ensureSensor(); err != nil {
+		return err
+	}
+	fmt.Println("Registering with Panoptic...")
 	d, rules, err := register(*origin, host, token)
 	if err != nil {
 		return err
 	}
+	fmt.Println("Validating settings and restarting the Windows service...")
 	stage, err := install(*origin, d.password, rules)
 	if reportErr := d.report(stage); reportErr != nil {
 		fmt.Println("Unable to report setup result:", reportErr)
@@ -103,21 +130,25 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	return finish(*origin, host, *managed, *confirm)
+}
+
+func finish(origin, host string, managed, confirm bool) error {
 	fmt.Println("Enrolled. Check Telemetry for the first matching event.")
-	if err := reconcile(*origin, host, false); err != nil {
+	if err := reconcile(origin, host, false); err != nil {
 		return err
 	}
-	if !*confirm && !*managed {
+	if !confirm && !managed {
 		fmt.Print("Enable managed rules? The visible Panoptic Sensor Check-in task runs as SYSTEM every 5 minutes and restarts Fibratus on approved changes. [y/N] ")
 		var answer string
 		fmt.Scanln(&answer)
-		*managed = strings.EqualFold(answer, "y")
+		managed = strings.EqualFold(answer, "y")
 	}
-	if *managed {
-		if err := schedule(*origin); err != nil {
+	if managed {
+		if err := schedule(origin); err != nil {
 			return err
 		}
-		return reconcile(*origin, host, true)
+		return reconcile(origin, host, true)
 	}
 	return nil
 }

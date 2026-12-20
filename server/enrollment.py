@@ -2,6 +2,7 @@
 
 import re
 import secrets
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -18,6 +19,32 @@ router = APIRouter(tags=["Sensor enrollment"])
 SENSOR = "3.1.1"
 RELEASES = "https://github.com/arhodges20/Panoptic-Fibratus/releases"
 INSTALLER = f"{RELEASES}/download/v{VERSION}/Panoptic-Enroll-windows-amd64.exe"
+
+
+INSTALLER_HASH = Path(__file__).with_name("installer.sha256").read_text().split()[0]
+
+
+def windows_command(origin, adopt=False):
+    # Only the application-configured, validated HTTPS origin and the pinned
+    # release are allowed into this copyable command. Never interpolate a grant.
+    if not re.fullmatch(r"https://[a-zA-Z0-9.\[\]:-]+", origin):
+        return ""
+    mode = " -adopt" if adopt else ""
+    return f"""& {{
+  $ErrorActionPreference = 'Stop'
+  $admin = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+  if (!$admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{ throw 'Open PowerShell as administrator' }}
+  $dir = New-Item -ItemType Directory -Path (Join-Path $env:ProgramFiles ([guid]::NewGuid().ToString()))
+  $file = Join-Path $dir.FullName 'Panoptic-Enroll.exe'
+  try {{
+    Invoke-WebRequest -UseBasicParsing -Uri '{INSTALLER}' -OutFile $file
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne '{INSTALLER_HASH}') {{ throw 'Installer checksum mismatch' }}
+    & $file -origin '{origin}'{mode}
+  }} finally {{
+    if (Test-Path -LiteralPath $file) {{ Remove-Item -LiteralPath $file }}
+    [System.IO.Directory]::Delete($dir.FullName)
+  }}
+}}"""
 
 
 def migrate(conn):
@@ -114,6 +141,8 @@ def tokens(request: Request, conn: DB, user: Admin):
     return {
         "items": grants(conn),
         "ready": ready(request),
+        "command": windows_command(request.app.state.origin) if ready(request) else "",
+        "adopt_command": windows_command(request.app.state.origin, True) if ready(request) else "",
         "origin": request.app.state.origin,
         "version": SENSOR,
         "installer_url": INSTALLER,
@@ -179,14 +208,11 @@ def revoke(tid: int, conn: DB, user: Admin):
     return grants(conn, tid)[0]
 
 
-@router.post("/sensor/enroll")
-def register(body: Registration, request: Request, conn: DB):
+def available(body, request, conn):
     require_https(request)
     limiter = request.app.state.limiter
     auth = request.headers.get("authorization", "")
     match = re.fullmatch(r"Bearer (pe_[A-Za-z0-9_-]{43})", auth)
-    # Serialize redemption with revocation and concurrent attempts at the final slot.
-    conn.execute("begin immediate")
     stamp = now()
     grant = (
         match
@@ -200,6 +226,26 @@ def register(body: Registration, request: Request, conn: DB):
     if not grant:
         limiter.check("invalid-enrollment", 120)
         raise HTTPException(401, "Enrollment token unavailable")
+    if conn.execute("select 1 from endpoints where hostname=?", (body.hostname,)).fetchone():
+        raise HTTPException(
+            409, "Host already registered. Review the existing endpoint before adoption."
+        )
+    return grant
+
+
+@router.post("/sensor/preflight")
+def preflight(body: Host, request: Request, conn: DB):
+    grant = available(body, request, conn)
+    rule_set(conn, grant["policy_id"], grant["policy_version"])
+    return {"ok": True}
+
+
+@router.post("/sensor/enroll")
+def register(body: Registration, request: Request, conn: DB):
+    # Recheck atomically after the potentially long MSI installation.
+    conn.execute("begin immediate")
+    grant = available(body, request, conn)
+    stamp = now()
     pid, revision = grant["policy_id"], grant["policy_version"]
     rules = rule_set(conn, pid, revision)
     eid = conn.execute(

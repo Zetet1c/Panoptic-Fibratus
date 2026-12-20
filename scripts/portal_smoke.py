@@ -45,6 +45,7 @@ def probe():
         assert request("/api/v1/session")[0] == 403
         assert request("/api/v1/ingest")[0] == 403
         assert request("/api/v1/ingest", [])[0] == 401
+        assert request("/api/v1/sensor/preflight", {"hostname": "lab"})[0] == 401
         device = {"hostname": "lab", "version": "3.1.1"}
         assert request("/api/v1/sensor/enroll", dict(device, credential="ps_" + "a" * 43))[0] == 401
         assert (

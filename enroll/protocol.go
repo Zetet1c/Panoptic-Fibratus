@@ -45,7 +45,7 @@ func validOrigin(origin string) bool {
 type device struct{ origin, host, password string }
 
 func (d device) post(path, token string, body, out any) error {
-	if !validOrigin(d.origin) || !deviceSecret.MatchString(d.password) {
+	if !validOrigin(d.origin) || (token == "" && !deviceSecret.MatchString(d.password)) || (token != "" && !invite.MatchString(token)) {
 		return errors.New("invalid sensor settings")
 	}
 	data, err := json.Marshal(body)
@@ -69,6 +69,18 @@ func (d device) post(path, token string, body, out any) error {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
+		if token != "" {
+			switch res.StatusCode {
+			case 401:
+				return errors.New("enrollment token expired, revoked or used; create another in Sensor enrollment")
+			case 409:
+				return errors.New("host already exists; for an existing Panoptic detection host use the adoption command")
+			case 403:
+				return errors.New("portal denied access; check the allowed sensor network and HTTPS settings")
+			case 404:
+				return errors.New("update the portal and its sensor routes to match this helper")
+			}
+		}
 		return fmt.Errorf("portal rejected %s (HTTP %d)", path, res.StatusCode)
 	}
 	const limit = 256 << 10
@@ -117,6 +129,21 @@ func (d device) report(stage string) error {
 	}
 	if !ack.OK {
 		return errors.New("setup status unconfirmed")
+	}
+	return nil
+}
+
+func checkInvitation(origin, host, token string) error {
+	if !invite.MatchString(token) {
+		return errors.New("invalid enrollment token format")
+	}
+	var ack struct{ OK bool }
+	d := device{origin: origin, host: host}
+	if err := d.post("sensor/preflight", token, map[string]string{"hostname": host}, &ack); err != nil {
+		return err
+	}
+	if !ack.OK {
+		return errors.New("portal preflight failed")
 	}
 	return nil
 }

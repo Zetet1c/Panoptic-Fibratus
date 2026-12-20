@@ -81,6 +81,9 @@ func TestHTTPS(t *testing.T) {
 	if origin == "" {
 		t.Skip("use scripts/sync_contract.py")
 	}
+	if err := checkInvitation(origin, "stock.example", os.Getenv("PANOPTIC_TEST_TOKEN")); err != nil {
+		t.Fatal(err)
+	}
 	d, rules, err := register(origin, "stock.example", os.Getenv("PANOPTIC_TEST_TOKEN"))
 	if err != nil || len(rules) != 1 {
 		t.Fatal("registration", err)
@@ -96,5 +99,22 @@ func TestHTTPS(t *testing.T) {
 	event := map[string]any{"host": d.host, "timestamp": time.Now().UTC(), "name": "CreateProcess", "category": "process", "meta": map[string]string{"rule.name": rules[0].Name}}
 	if err = d.post("ingest", "", []any{event}, &result); err != nil || result.Accepted != 1 {
 		t.Fatal("ingestion", err)
+	}
+}
+
+func TestAdoptExisting(t *testing.T) {
+	secret := "ps_" + strings.Repeat("B", 43)
+	raw, err := renderConfig([]byte(baseConfig), testOrigin, secret, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, cred, e := adoption(raw, testOrigin); e != nil || cred != secret {
+		t.Fatal("adoption failed", e)
+	}
+	if _, _, e := adoption(raw, "https://other.invalid"); e == nil {
+		t.Fatal("adopted different portal")
+	}
+	if _, _, e := adoption([]byte(strings.Replace(string(raw), "forward: false", "forward: true", 1)), testOrigin); e == nil {
+		t.Fatal("adopted forwarding mode")
 	}
 }

@@ -258,7 +258,7 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                             <td>
                               {s.error
                                 ? "Check failed · " + s.error
-                                : !s.status
+                                : !s.status && !s.checked
                                   ? "Manual enrollment"
                                   : !s.known
                                     ? "Awaiting inventory"
@@ -277,8 +277,8 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
               )}
               {!managed && (
                 <p className="muted">
-                  Changes wait for managed check-in. Opt into managed rules on a
-                  token-enrolled Windows host.
+                  Changes wait for managed check-in. Choose managed rules during
+                  enrollment or adopt an existing detection host.
                 </p>
               )}
             </>

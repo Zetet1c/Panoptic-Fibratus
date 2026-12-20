@@ -28,7 +28,7 @@ https://{$PANOPTIC_HOST}:8443 {
 	@sensor {
 		remote_ip {$PANOPTIC_SENSOR_NET}
 		method POST
-		path /api/v1/ingest /api/v1/sensor/sync /api/v1/sensor/enroll /api/v1/sensor/enrollment-status /api/v1/sensor/check-in
+		path /api/v1/ingest /api/v1/sensor/sync /api/v1/sensor/preflight /api/v1/sensor/enroll /api/v1/sensor/enrollment-status /api/v1/sensor/check-in
 	}
 	handle @sensor {
 		reverse_proxy panoptic:8000

@@ -304,3 +304,65 @@ def test_scoped_rules_and_observed_health(admin):
     assert not check(service="stopped", error="service", observed=None)["apply"]
     assert ok(admin.get(API + "endpoints"))["items"][0]["health"] == "Degraded"
     assert not ok(admin.get(rules, params={"target": eid}))["sensors"][0]["known"]
+
+
+def test_existing_host_upgrade_and_rotation(admin):
+    sensor = enroll(admin)
+    url = API + "sensor/check-in"
+    body = dict(hostname=HOST, version="3.1.1", service="running", managed=True, observed={})
+    auth = ("panoptic", sensor["token"])
+    assert ok(admin.post(url, json=body, auth=auth))["apply"]
+    status = ok(admin.get(API + "endpoints/1"))
+    assert status["checked"] and status["managed"]
+    ok(admin.post(API + "endpoints/1/rotate", json={"origin": ORIGIN}))
+    assert not ok(admin.get(API + "endpoints/1"))["checked"]
+    assert admin.post(url, json=body, auth=auth).status_code == 401
+    raw = enroll(admin, mode="raw", hostname="other")
+    assert (
+        admin.post(
+            url, json=dict(body, hostname="other"), auth=("panoptic", raw["token"])
+        ).status_code
+        == 401
+    )
+
+
+def test_rule_permissions_and_mixed_telemetry(admin):
+    detection = enroll(admin)
+    raw = enroll(admin, mode="raw", hostname="raw.example")
+    ok(send(admin, detection, event()))
+    ok(send(admin, raw, event(host="raw.example", meta={})))
+    assert {e["category"] for e in ok(admin.get(API + "telemetry"))["items"]} == {
+        "alert",
+        "process",
+    }
+    assert ok(admin.get(API + "telemetry?endpoint_id=1"))["total"] == 1
+    account = credentials("analyst")
+    ok(admin.post(API + "users", json=dict(account, role="analyst")))
+    analyst = browser()
+    ok(analyst.post(API + "login", json=account))
+    rules = API + "endpoint-rules"
+    uid = ok(analyst.get(rules))["items"][0]["uid"]
+    assert (
+        analyst.post(rules, json=dict(scope="host", target=1, uid=uid, enabled=False)).status_code
+        == 403
+    )
+
+
+def test_preflight_and_command_do_not_consume_or_expose_grant(admin):
+    from server.enrollment import INSTALLER_HASH, windows_command
+
+    invite = issue(admin)
+    settings = ok(admin.get(TOKENS))
+    for key in ["command", "adopt_command"]:
+        script = settings[key]
+        assert invite["token"] not in script and ORIGIN in script and INSTALLER_HASH in script
+        assert "Get-FileHash" in script and ("-adopt" in script) == (key == "adopt_command")
+    assert not windows_command("https://evil.example'; Write-Output 1")
+    url = API + "sensor/preflight"
+    body = {"hostname": HOST}
+    assert admin.post(url, json=body).status_code == 401
+    for _ in range(2):
+        assert ok(admin.post(url, json=body, headers=bearer(invite)))["ok"]
+    assert listing(admin)[0]["uses"] == 0
+    ok(register(admin, invite, device()))
+    assert admin.post(url, json=body, headers=bearer(invite)).status_code == 401

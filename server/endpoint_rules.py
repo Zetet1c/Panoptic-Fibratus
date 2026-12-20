@@ -222,7 +222,7 @@ def check_in(body: CheckIn, request: Request, conn: DB):
     h = (
         auth.startswith("Basic ")
         and conn.execute(
-            HOSTS + " where h.token_hash=? and e.endpoint_id is not null and h.mode='detections'",
+            HOSTS + " where h.token_hash=? and h.mode='detections'",
             (digest(source_token(auth)),),
         ).fetchone()
     )
@@ -232,6 +232,14 @@ def check_in(body: CheckIn, request: Request, conn: DB):
     if h["hostname"].lower() != body.hostname.lower():
         raise HTTPException(403, "Enrollment hostname mismatch")
     request.app.state.limiter.check(("inventory", h["id"]), 12)
+    if h["managed"] != body.managed:
+        audit(
+            conn,
+            {"username": f"endpoint:{h['id']}"},
+            "sensor.check-in",
+            "managed" if body.managed else "inventory",
+        )
+    conn.execute("update endpoints set version=? where id=?", (body.version, h["id"]))
     conn.execute(
         "insert or replace into sensor_reports values(?,?,?,?,?,?)",
         (

@@ -45,9 +45,23 @@ jobs:
         run: |
           go build -trimpath -buildvcs=false -mod=readonly -o Panoptic-Enroll-windows-amd64.exe .
           ./Panoptic-Enroll-windows-amd64.exe -version
+  verify-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Verify console install command matches the reproducible binary
+        run: |
+          (cd enroll && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -mod=readonly -o ../Panoptic-Enroll-windows-amd64.exe .)
+          sha256sum -c server/installer.sha256
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0-rc.1'
-    needs: windows
+    needs: [windows, verify-release]
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -67,5 +81,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sha256sum -c server/installer.sha256
           sha256sum Panoptic-Enroll-windows-amd64.exe > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Panoptic $GITHUB_REF_NAME" --notes-file docs/RELEASE-0.2.0-rc.1.md Panoptic-Enroll-windows-amd64.exe SHA256SUMS
