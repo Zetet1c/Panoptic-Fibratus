@@ -100,6 +100,7 @@ func TestHTTPS(t *testing.T) {
 	if err = d.post("ingest", "", []any{event}, &result); err != nil || result.Accepted != 1 {
 		t.Fatal("ingestion", err)
 	}
+	t.Run("pair", guidedHTTPS)
 }
 
 func TestAdoptExisting(t *testing.T) {

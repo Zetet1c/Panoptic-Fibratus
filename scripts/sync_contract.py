@@ -81,13 +81,33 @@ def verify(data, origin, cert, process):
     env["PANOPTIC_TEST_TOKEN"] = api("enrollment-tokens", {"name": "Contract", "policy_id": 1})[
         "token"
     ]
-    subprocess.run(
-        ["go", "test", "-count=1", "-v", "./..."],
-        cwd=ROOT / "enroll",
-        env=env,
-        check=True,
-        timeout=180,
+    code = data / "pair-test"
+    env["PANOPTIC_TEST_PAIR"] = str(code)
+    with subprocess.Popen(
+        ["go", "test", "-timeout=150s", "-count=1", "-v", "./..."], cwd=ROOT / "enroll", env=env
+    ) as tests:
+        try:
+            for _ in range(1500):
+                if code.exists() and code.stat().st_size == 8:
+                    break
+                if tests.poll() is not None:
+                    raise RuntimeError("Go tests ended before pairing")
+                time.sleep(0.1)
+            request = api("pairings")["items"][0]
+            assert request["hostname"] == "paired.example" and request["state"] == "pending"
+            api(f"pairings/{request['id']}/approve", {"code": code.read_text()})
+            assert tests.wait(timeout=150) == 0
+        finally:
+            if tests.poll() is None:
+                tests.terminate()
+    paired = api("pairings")["items"][0]
+    assert (
+        paired["state"] == "configured"
+        and paired["managed"]
+        and paired["checked"]
+        and not paired["last_seen"]
     )
+    print("Verified interactive pairing and quiet sensor check-in over HTTPS")
     assert api("telemetry?q=stock.example")["total"] == 1
     assert api("endpoint-rules?target=2")["sensors"][0]["service"] == "running"
     print("Verified enrollment, check-in and detection receipt over HTTPS")
