@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
   Radio,
+  ClipboardList,
   CloudUpload,
   Monitor,
   FolderTree,
@@ -44,6 +45,7 @@ import "./theme.css";
 import { api, Modal, Loading, roles, type User, type PageProps } from "./ui";
 import { Admin, Password } from "./Admin";
 
+const Investigations = lazy(() => import("./Investigations"));
 const Live = lazy(() => import("./Live"));
 const Deployments = lazy(() => import("./Deployments"));
 const Dashboard = lazy(() => import("./Dashboard"));
@@ -75,6 +77,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     "Investigation",
     [
       ["live", "Live activity", Radio],
+      ["investigations", "Investigation sessions", ClipboardList],
       ["events", "Event explorer", Search],
       ["workspace", "Workspace", NotebookText],
     ],
@@ -234,7 +237,10 @@ function Console({
   const allowed = groups.map(([label, items]) => ({
     label,
     items: items.filter(
-      ([id]) => user.role === "admin" || !adminOnly.includes(id),
+      ([id]) =>
+        user.role === "admin" ||
+        (!adminOnly.includes(id) &&
+          (id !== "investigations" || user.role === "analyst")),
     ),
   }));
   const group = allowed.find((g) => g.items.some(([id]) => id === page)),
@@ -273,24 +279,26 @@ function Console({
   }, [title]);
   const props = { page, params: new URLSearchParams(query), user, demo, go };
   const Page =
-    page === "live"
-      ? Live
-      : page === "deployments"
-        ? Deployments
-        : page === "dashboard"
-          ? Dashboard
-          : [
-                "endpoints",
-                "groups",
-                "sensors",
-                "alerts",
-                "events",
-                "workspace",
-              ].includes(page)
-            ? Investigation
-            : ["rules", "policies", "coverage"].includes(page)
-              ? Rules
-              : Admin;
+    page === "investigations"
+      ? Investigations
+      : page === "live"
+        ? Live
+        : page === "deployments"
+          ? Deployments
+          : page === "dashboard"
+            ? Dashboard
+            : [
+                  "endpoints",
+                  "groups",
+                  "sensors",
+                  "alerts",
+                  "events",
+                  "workspace",
+                ].includes(page)
+              ? Investigation
+              : ["rules", "policies", "coverage"].includes(page)
+                ? Rules
+                : Admin;
   const initials = user.username.slice(0, 2).toUpperCase();
   function account() {
     setError("");
