@@ -1,0 +1,81 @@
+# Optional private HTTPS listener. See docs/PORTAL_ACCESS.md for .env settings.
+services:
+  panoptic:
+    environment:
+      PANOPTIC_ORIGIN: "https://${PANOPTIC_HOST:-${PANOPTIC_BIND_IP:?Set PANOPTIC_BIND_IP}}"
+  portal:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      panoptic:
+        condition: service_healthy
+    ports:
+      - host_ip: "${PANOPTIC_BIND_IP:?Set PANOPTIC_BIND_IP}"
+        published: "443"
+        target: 8443
+        protocol: tcp
+    environment:
+      PANOPTIC_BIND_IP: "${PANOPTIC_BIND_IP:?Set PANOPTIC_BIND_IP}"
+      PANOPTIC_HOST: "${PANOPTIC_HOST:-${PANOPTIC_BIND_IP}}"
+      PANOPTIC_ADMIN_NET: "${PANOPTIC_ADMIN_NET:?Set PANOPTIC_ADMIN_NET}"
+      PANOPTIC_SENSOR_NET: "${PANOPTIC_SENSOR_NET:-127.0.0.1/32}"
+    # Reject wildcards, public networks and extra tokens before Caddyfile expansion.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        awk '
+          function private_ip(value, net, addr, ip, count, bits, i) {
+            count = split(value, addr, "/")
+            if (count != 1 && !(net && count == 2 && addr[2] ~ /^[1-9][0-9]?$/)) return 0
+            bits = count == 2 ? addr[2] + 0 : 32
+            if (bits > 32 || split(addr[1], ip, "[.]") != 4) return 0
+            for (i=1; i<=4; i++)
+              if (ip[i] !~ /^(0|[1-9][0-9]?[0-9]?)$/ || ip[i]+0 > 255) return 0
+            return (ip[1] == 10 && bits >= 8) ||
+              (ip[1] == 172 && ip[2] >= 16 && ip[2] <= 31 && bits >= 12) ||
+              (ip[1] == 192 && ip[2] == 168 && bits >= 16) ||
+              (ip[1] == 100 && ip[2] >= 64 && ip[2] <= 127 && bits >= 10)
+          }
+          BEGIN {
+            bind = ENVIRON["PANOPTIC_BIND_IP"]
+            admin = ENVIRON["PANOPTIC_ADMIN_NET"]
+            sensor = ENVIRON["PANOPTIC_SENSOR_NET"]
+            host = ENVIRON["PANOPTIC_HOST"]
+            if (!private_ip(bind,0) || !private_ip(admin,1) ||
+              (sensor != "127.0.0.1/32" && !private_ip(sensor,1))) exit 1
+            if (host == bind) exit 0
+            n = split(host, labels, "[.]")
+            if (length(host) > 253 || n < 2 || labels[n] !~ /^[a-z]+$/) exit 1
+            for (i=1; i<=n; i++)
+              if (length(labels[i]) > 63 || labels[i] !~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/) exit 1
+          }
+        ' || { echo "Invalid portal IP, DNS name or network. See docs/PORTAL_ACCESS.md" >&2; exit 1; }
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - portal-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --noproxy '*' --max-time 4
+          --cacert /data/caddy/pki/authorities/local/root.crt
+          --resolve "$$PANOPTIC_HOST:8443:127.0.0.1"
+          "https://$$PANOPTIC_HOST:8443/portal-health"
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  portal-data:

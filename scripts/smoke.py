@@ -9,11 +9,14 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+import portal_smoke
+
 PROJECT = "panoptic-smoke-" + secrets.token_hex(8)
 PROD = "http://127.0.0.1:18800"
 DEMO = "http://127.0.0.1:18801"
 ENV = dict(
     os.environ,
+    COMPOSE_FILE="compose.yaml",
     PANOPTIC_PORT="18800",
     PANOPTIC_DEMO_PORT="18801",
     PANOPTIC_ORIGIN="",
@@ -88,6 +91,7 @@ def main():
         session = api(client(), PROD, "login", credentials)
         assert session["user"]["role"] == "admin" and not session["demo"]
         print("Startup, first login, demo isolation, recovery and persistence checks passed.")
+        portal_smoke.check(compose, ENV, credentials)
     finally:
         # The unique project name confines cleanup to volumes created by this run.
         compose("down", "--volumes", "--rmi", "local")

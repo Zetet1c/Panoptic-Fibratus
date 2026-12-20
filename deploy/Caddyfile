@@ -1,0 +1,40 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	persist_config off
+	default_sni {$PANOPTIC_HOST}
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$PANOPTIC_HOST}:8443 {
+	tls internal
+
+	@health {
+		remote_ip 127.0.0.1
+		path /portal-health
+	}
+	handle @health {
+		respond 204
+	}
+
+	@admin remote_ip {$PANOPTIC_ADMIN_NET}
+	handle @admin {
+		reverse_proxy panoptic:8000
+	}
+
+	@sensor {
+		remote_ip {$PANOPTIC_SENSOR_NET}
+		method POST
+		path /api/v1/ingest /api/v1/sensor/sync
+	}
+	handle @sensor {
+		reverse_proxy panoptic:8000
+	}
+
+	handle {
+		respond 403
+	}
+}
