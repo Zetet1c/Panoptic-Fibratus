@@ -14,7 +14,7 @@ from threading import Lock
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import APIKeyCookie, HTTPBearer
 
-VERSION = "0.2.0-rc.1"
+VERSION = "0.2.0-rc.2"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -41,7 +41,7 @@ def migrate(conn):
     from . import deployments, endpoint_rules, enrollment, investigations, rules
 
     version = conn.execute("pragma user_version").fetchone()[0]
-    if version > 4:
+    if version > 5:
         raise RuntimeError("Database is newer than this server")
     if version == 0:
         conn.executescript("""
@@ -81,7 +81,7 @@ def migrate(conn):
     investigations.migrate(conn)
     enrollment.migrate(conn)
     endpoint_rules.migrate(conn)
-    conn.execute("pragma user_version=4")
+    conn.execute("pragma user_version=5")
     conn.commit()
 
 
@@ -123,6 +123,7 @@ def initialize(state):
 def prune(state):
     with closing(connect(state.path)) as conn, conn:
         conn.execute("delete from sessions where expires<=?", (now(),))
+        conn.execute("delete from pairings where expires<?", (now(1),))
         for op, days in (("=", state.retention), ("<>", state.raw)):
             conn.execute(
                 f"delete from events where category {op} 'alert' and received<?", (now(days),)

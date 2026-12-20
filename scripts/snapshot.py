@@ -33,6 +33,8 @@ def backup(snapshot):
             target.execute(
                 """UPDATE enrollment_tokens SET revoked=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE revoked IS NULL"""
             )
+        if target.execute("pragma user_version").fetchone()[0] >= 5:
+            target.execute("DELETE FROM pairings")
         target.commit()
         verify(target)
     with snapshot.open("rb") as stream:

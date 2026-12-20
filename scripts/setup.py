@@ -5,12 +5,14 @@ import hashlib
 import ipaddress
 import os
 import re
-import ssl
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+
 NETWORKS = tuple(
     ipaddress.ip_network(n)
     for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")
@@ -93,10 +95,45 @@ def settings(existing):
     )
 
 
-def compose(*args, capture=False):
+def compose(*args, capture=False, data=None):
     return subprocess.run(
-        ["docker", "compose", *args], check=True, stdout=subprocess.PIPE if capture else None
+        ["docker", "compose", *args],
+        check=True,
+        stdout=subprocess.PIPE if capture else None,
+        input=data,
     ).stdout
+
+
+def export_root():
+    from server.portal import read_root, validate_root
+
+    try:
+        public = compose(
+            "exec",
+            "-T",
+            "portal",
+            "cat",
+            "/data/caddy/pki/authorities/local/root.crt",
+            capture=True,
+        )
+        validate_root(public)
+    except (subprocess.CalledProcessError, OSError, ValueError):
+        raise SystemExit("Check the portal's public root.crt and retry setup.") from None
+    fingerprint = hashlib.sha256(public).hexdigest()
+    path = ROOT / f"panoptic-{fingerprint[:12]}.crt"
+    try:
+        with path.open("xb") as file:
+            file.write(public)
+            os.fchmod(file.fileno(), 0o644)
+    except FileExistsError:
+        pass
+    try:
+        if read_root(path) != public:
+            raise ValueError
+    except (OSError, ValueError):
+        raise SystemExit(f"Review the public certificate destination at {path}.") from None
+    compose("exec", "-T", "panoptic", "python", "-m", "server.portal", data=public)
+    return path, fingerprint
 
 
 def main():
@@ -131,24 +168,13 @@ def main():
         .decode()
         .strip()
     )
-    public = compose(
-        "exec", "-T", "portal", "cat", "/data/caddy/pki/authorities/local/root.crt", capture=True
-    )
-    ssl.PEM_cert_to_DER_cert(public.decode("ascii"))
-    fingerprint = hashlib.sha256(public).hexdigest()
-    path = ROOT / f"panoptic-{fingerprint[:12]}.crt"
-    if path.is_symlink():
-        raise SystemExit("Review the public certificate destination.")
-    if not path.exists():
-        with path.open("xb") as file:
-            file.write(public)
-        path.chmod(0o644)
-    if path.read_bytes() != public:
-        raise SystemExit("Existing public certificate differs.")
-    print("Transfer this public certificate to the workstation through a trusted channel.")
+    path, fingerprint = export_root()
+    print("Transfer this public certificate to the administrator PC through a trusted channel.")
     print(path)
     print("File SHA-256", fingerprint)
-    print("Verify it and trust it on the workstation once. See docs/PORTAL_ACCESS.md.")
+    print(
+        "Verify the file SHA-256 and trust it on the administrator PC once. See docs/PORTAL_ACCESS.md."
+    )
     print("Open", address)
     token = (
         compose(
@@ -167,7 +193,7 @@ def main():
         print("One-time administrator setup token (keep private)", token)
     else:
         print("Use your existing administrator account.")
-    print("Next, open Sensor enrollment for the Windows command.")
+    print("Open Sensor enrollment, select Guided setup, then choose Download Windows kit.")
 
 
 if __name__ == "__main__":

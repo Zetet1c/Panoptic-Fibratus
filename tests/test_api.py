@@ -250,13 +250,15 @@ def test_analyst_triage_and_atomic_bulk_changes(admin):
     assert admin.get(API + "alerts?assignee=caseworker").json()["total"] == 1
 
 
-@pytest.mark.parametrize("previous", [1, 2, 3])
+@pytest.mark.parametrize("previous", [1, 2, 3, 4])
 def test_migration_idempotency_and_newer_database(tmp_path, previous):
     with closing(core.connect(tmp_path / "migration.db")) as conn:
         core.migrate(conn)
         conn.execute("insert into groups(name) values ('Lab')")
         conn.commit()
-        tables = ["rule_choices", "sensor_reports", "enrollments", "enrollment_tokens"]
+        tables = ["pairings"]
+        if previous < 4:
+            tables += ["rule_choices", "sensor_reports", "enrollments", "enrollment_tokens"]
         if previous < 3:
             tables += ["investigation_entries", "investigation_pins", "investigations"]
         if previous == 1:
@@ -271,7 +273,7 @@ def test_migration_idempotency_and_newer_database(tmp_path, previous):
         conn.execute(f"pragma user_version={previous}")
         conn.commit()
         core.migrate(conn)
-        assert conn.execute("pragma user_version").fetchone()[0] == 4
+        assert conn.execute("pragma user_version").fetchone()[0] == 5
         assert conn.execute("select count(*) from deployments").fetchone()[0] == int(previous >= 2)
         assert conn.execute("select count(*) from investigations").fetchone()[0] == 0
         core.migrate(conn)
