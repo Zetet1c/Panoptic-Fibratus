@@ -8,6 +8,7 @@ import ssl
 import subprocess
 from contextlib import closing
 from unittest.mock import MagicMock, call
+from urllib.error import HTTPError
 from zipfile import ZipFile
 
 import pytest
@@ -58,16 +59,17 @@ def github(monkeypatch):
     monkeypatch.delenv("PANOPTIC_PORTAL_ROOT", raising=False)
     monkeypatch.setattr(kit, "INSTALLER_HASH", DIGEST)
     connect = MagicMock()
-    monkeypatch.setattr(kit, "HTTPSConnection", connect)
+    monkeypatch.setattr(kit, "build_opener", lambda handler: connect)
     kit.installer.cache_clear()
     yield connect
     kit.installer.cache_clear()
 
 
 def reply(status, url="", body=BINARY):
+    if status != 200:
+        return HTTPError(kit.INSTALLER, status, "Unavailable", {"Location": url}, None)
     response = MagicMock(status=status)
     response.__enter__.return_value = response
-    response.getheader.return_value = url
     response.read.return_value = body
     return response
 
@@ -88,28 +90,21 @@ def check_kit(response, root=b""):
 
 def test_kit_cache_and_trust_modes(admin, github, monkeypatch, tmp_path, pem):
     asset = reply(200)
-    github.return_value.getresponse.side_effect = [reply(302, ASSET), asset]
+    github.open.side_effect = [reply(302, ASSET), asset]
     portal.mirror_root(tmp_path, pem)
     # An external proxy must ignore any left-over private portal CA.
     info = admin.get(API + "pairings").json()
     assert info["root_sha256"] == info["kit_error"] == ""
     assert info["installer_sha256"] == DIGEST
-    github.assert_not_called()
+    github.open.assert_not_called()
     check_kit(admin.get(KIT, headers={"Host": "attacker.test"}))
     monkeypatch.setenv("PANOPTIC_PORTAL_ROOT", "1")
     info = admin.get(API + "pairings").json()
     assert info["root_sha256"] == hashlib.sha256(pem).hexdigest()
     assert info["kit_error"] == ""
     check_kit(admin.get(KIT), pem)
-    assert [c.args[0] for c in github.call_args_list] == [
-        "github.com",
-        "release-assets.githubusercontent.com",
-    ]
-    headers = {"User-Agent": "Panoptic"}
-    assert github.return_value.request.call_args_list == [
-        call("GET", kit.INSTALLER.removeprefix("https://github.com"), headers=headers),
-        call("GET", "/asset?signature=temporary", headers=headers),
-    ]
+    assert github.addheaders == [("User-Agent", "Panoptic")]
+    assert github.open.call_args_list == [call(kit.INSTALLER, timeout=20), call(ASSET, timeout=20)]
     asset.read.assert_called_once_with(kit.MAX_INSTALLER + 1)
 
 
@@ -131,7 +126,7 @@ def test_kit_requires_admin_and_production_https(admin, github):
         assert admin.get(KIT).status_code == 403
     finally:
         app.state.origin, app.state.demo = ORIGIN, False
-    github.assert_not_called()
+    github.open.assert_not_called()
 
 
 def test_download_redirects_limits_and_retry(admin, github, monkeypatch):
@@ -142,9 +137,9 @@ def test_download_redirects_limits_and_retry(admin, github, monkeypatch):
         "https://objects.githubusercontent.com:444/",
         "file:///tmp/asset",
     ):
-        github.return_value.getresponse.side_effect = [reply(302, location)]
+        github.open.side_effect = [reply(302, location)]
         assert admin.get(KIT).status_code == 502
-    github.return_value.getresponse.side_effect = [
+    github.open.side_effect = [
         *[reply(302, ASSET) for _ in range(4)],
         reply(404),
         TimeoutError(ASSET),
@@ -189,7 +184,7 @@ def test_portal_fails_closed(admin, github, monkeypatch, tmp_path, pem):
     original.write_bytes(key)
     portal.mirror_root(tmp_path, pem)
     assert original.read_bytes() == key and portal.read_root(path) == pem
-    github.assert_not_called()
+    github.open.assert_not_called()
 
 
 def test_wizard_mirrors_only_validated_public_root(monkeypatch, tmp_path, pem):

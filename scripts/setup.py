@@ -155,7 +155,9 @@ def main():
     print(
         "This builds Panoptic, migrates its database and starts the private HTTPS portal on port 443."
     )
-    if input("Backed up any existing deployment and ready to continue? [y/N] ").lower() != "y":
+    if not extra:
+        print("For an upgrade, keep a pre-upgrade snapshot and the current project volumes.")
+    if input("Start the private portal with these settings? [y/N] ").lower() != "y":
         return
     if extra:
         with env.open("a") as file:

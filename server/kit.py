@@ -4,12 +4,12 @@ import hashlib
 import io
 import json
 import os
-from contextlib import closing
 from functools import lru_cache
 from http.client import HTTPException as HTTPError
-from http.client import HTTPSConnection
 from threading import Lock
+from urllib.error import HTTPError as HTTPResponseError
 from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener
 from zipfile import ZipFile
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -49,25 +49,35 @@ def metadata(request):
     }
 
 
+class ManualRedirects(HTTPRedirectHandler):
+    """Defer all redirects to the release-host check in download()."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def download():
     # Follow only GitHub's HTTPS asset redirects. Never forward console headers
     # or surface signed asset URLs in logs and error responses.
+    # Use the system HTTPS proxy when configured. The opener has no cookie jar.
+    opener = build_opener(ManualRedirects)
+    opener.addheaders = [("User-Agent", "Panoptic")]
     url = INSTALLER
     for hop in range(4):
         target = urlsplit(url)
         allowed = ASSET_HOSTS if hop else {"github.com"}
         if target.scheme != "https" or target.netloc not in allowed or target.fragment:
             raise ValueError("Unexpected release host")
-        path = target.path + ("?" + target.query if target.query else "")
-        with closing(HTTPSConnection(target.netloc, timeout=20)) as conn:
-            conn.request("GET", path, headers={"User-Agent": "Panoptic"})
-            with conn.getresponse() as reply:
-                if reply.status in (301, 302, 303, 307, 308):
-                    url = reply.getheader("Location", "")
-                    continue
+        try:
+            with opener.open(url, timeout=20) as reply:
                 if reply.status != 200:
                     raise ValueError("Release unavailable")
                 return reply.read(MAX_INSTALLER + 1)
+        except HTTPResponseError as exc:
+            with exc:
+                if exc.code not in (301, 302, 303, 307, 308):
+                    raise ValueError("Release unavailable") from None
+                url = exc.headers.get("Location", "")
     raise ValueError("Too many release redirects")
 
 
