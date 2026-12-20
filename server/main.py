@@ -21,7 +21,9 @@ from . import (
     ingestion,
     inventory,
     investigations,
+    kit,
     live,
+    pairing,
     records,
     rules,
 )
@@ -68,6 +70,8 @@ for module in (
     rules,
     deployments,
     enrollment,
+    kit,
+    pairing,
     endpoint_rules,
     live,
     investigations,

@@ -107,3 +107,15 @@ func TestOfficialCLI(t *testing.T) {
 		t.Fatalf("stock validation %v: %s", err, output)
 	}
 }
+
+func TestMachineRootLookupDoesNotInstall(t *testing.T) {
+	p, err := parseProfile(strings.NewReader(`{"origin":"https://example.test","root_pem":"` + strings.ReplaceAll(testRoot(t, "Caddy Local Authority - Test Root"), "\n", `\n`) + `"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if exists, err := machineRoot(p.cert, false); err != nil || exists {
+			t.Fatal("unexpected test CA in machine store", err)
+		}
+	}
+}

@@ -54,7 +54,7 @@ func run() error {
 	sync := flag.Bool("sync", false, "check service and apply approved endpoint rules once")
 	flag.Parse()
 	if *version {
-		fmt.Println("Panoptic Enroll 0.2.0-rc.1 / Fibratus", sensorVersion)
+		fmt.Println("Panoptic Enroll 0.2.0-rc.2 / Fibratus", sensorVersion)
 		return nil
 	}
 	if flag.NArg() != 0 {
@@ -110,27 +110,31 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Checking the portal, hostname and token...")
-	if err := checkInvitation(*origin, host, token); err != nil {
+	return enrollDevice(*origin, host, token, *managed, *confirm)
+}
+
+func enrollDevice(origin, host, token string, managed, confirm bool) error {
+	fmt.Println("Checking the portal, hostname and authorization...")
+	if err := checkInvitation(origin, host, token); err != nil {
 		return err
 	}
 	if err := ensureSensor(); err != nil {
 		return err
 	}
 	fmt.Println("Registering with Panoptic...")
-	d, rules, err := register(*origin, host, token)
+	d, rules, err := register(origin, host, token)
 	if err != nil {
 		return err
 	}
 	fmt.Println("Validating settings and restarting the Windows service...")
-	stage, err := install(*origin, d.password, rules)
+	stage, err := install(origin, d.password, rules)
 	if reportErr := d.report(stage); reportErr != nil {
 		fmt.Println("Unable to report setup result:", reportErr)
 	}
 	if err != nil {
 		return err
 	}
-	return finish(*origin, host, *managed, *confirm)
+	return finish(origin, host, managed, confirm)
 }
 
 func finish(origin, host string, managed, confirm bool) error {
@@ -153,6 +157,13 @@ func finish(origin, host string, managed, confirm bool) error {
 	return nil
 }
 func main() {
+	if len(os.Args) == 1 || (len(os.Args) == 2 && os.Args[1] == "-guided") {
+		if err := guided(); err != nil {
+			message(err.Error(), windows.MB_ICONERROR)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

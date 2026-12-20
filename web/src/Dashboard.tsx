@@ -269,15 +269,12 @@ export default function Dashboard({ go, user }: PageProps) {
               <div>
                 <h2>Connect your first Windows endpoint</h2>
                 <p className="muted">
-                  An administrator can generate a Fibratus configuration to
-                  start receiving data.
+                  An administrator can download the Windows kit and approve the
+                  device in Sensor enrollment. Check the service report even
+                  before the first detection.
                 </p>
               </div>
-              <a
-                href="/guide/ENDPOINT_ONBOARDING.md"
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href="/guide/ENROLLMENT.md" target="_blank" rel="noreferrer">
                 Onboarding guide ↗
               </a>
             </div>
@@ -290,8 +287,10 @@ export default function Dashboard({ go, user }: PageProps) {
               </span>
               <strong>{fmt(d.endpoints)}</strong>
               <small>
-                <b style={{ color: "var(--green)" }}>{fmt(d.active)} active</b>{" "}
-                · {fmt(d.stale)} stale · 24h
+                <b style={{ color: "var(--green)" }}>
+                  {fmt(d.running)} running
+                </b>{" "}
+                · {fmt(d.active)} sent data in 24h
               </small>
               <ArrowUpRight />
             </button>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0-rc.2
+
+- Added reusable Windows kits, guided certificate verification, admin approval by device code and live enrollment progress.
+- Separated service reports from traffic in the dashboard and inventory. Preserved advanced token deployment and adoption.
+- Schema 5 adds expiring pairing requests. Snapshots clear them. Rerun the private portal wizard or update external sensor routes.
+
 ## v0.2.0-rc.1
 
 - Added the private Compose setup wizard, expiring enrollment grants, checksum-verified Windows install commands and existing-host adoption.

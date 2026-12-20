@@ -60,6 +60,11 @@ def migrate(conn):
         registered text not null, reported text, status text not null default 'registered',
         error text not null default '')""")
     conn.execute("create index if not exists registration_token on enrollments(token_id)")
+    conn.execute("""create table if not exists pairings(
+        id integer primary key autoincrement,hostname text not null collate nocase,
+        proof_hash text not null unique,code text not null,created text not null,expires text not null,
+        denied integer not null default 0,token_id integer unique references enrollment_tokens(id))""")
+    conn.execute("create index if not exists pairing_expiry on pairings(expires)")
 
 
 class Grant(Model):
@@ -163,6 +168,13 @@ def rule_set(conn, pid, revision):
 def issue(body: Grant, request: Request, conn: DB, user: Admin):
     require_https(request)
     conn.execute("begin immediate")
+    token = "pe_" + secrets.token_urlsafe(32)
+    tid = create_grant(conn, body, user, digest(token), now(-body.hours / 24))
+    audit(conn, user, "enrollment.issued", f"Grant {tid} · {body.max_uses} uses · {body.hours}h")
+    return {"invite": grants(conn, tid)[0], "token": token}
+
+
+def create_grant(conn, body, user, token_hash, expires):
     validate(conn, body)
     pid = body.policy_id
     if not pid and body.group_id:
@@ -175,16 +187,15 @@ def issue(body: Grant, request: Request, conn: DB, user: Admin):
             "select published_version from policies where id=?", (pid,)
         ).fetchone()[0]
         rule_set(conn, pid, revision)
-    token = "pe_" + secrets.token_urlsafe(32)
-    tid = conn.execute(
+    return conn.execute(
         """insert into enrollment_tokens
         (token_hash,name,created,expires,created_by,max_uses,group_id,policy_id,policy_version)
         values(?,?,?,?,?,?,?,?,?)""",
         (
-            digest(token),
+            token_hash,
             body.name,
             now(),
-            now(-body.hours / 24),
+            expires,
             user["username"],
             body.max_uses,
             body.group_id,
@@ -192,8 +203,6 @@ def issue(body: Grant, request: Request, conn: DB, user: Admin):
             revision,
         ),
     ).lastrowid
-    audit(conn, user, "enrollment.issued", f"Grant {tid} · {body.max_uses} uses · {body.hours}h")
-    return {"invite": grants(conn, tid)[0], "token": token}
 
 
 @router.post("/enrollment-tokens/{tid}/revoke")
@@ -212,15 +221,16 @@ def available(body, request, conn):
     require_https(request)
     limiter = request.app.state.limiter
     auth = request.headers.get("authorization", "")
-    match = re.fullmatch(r"Bearer (pe_[A-Za-z0-9_-]{43})", auth)
+    match = re.fullmatch(r"Bearer (p[ea]_[A-Za-z0-9_-]{43})", auth)
     stamp = now()
     grant = (
         match
         and conn.execute(
             """select id,group_id,policy_id,policy_version from enrollment_tokens t
         where token_hash=? and revoked is null and expires>? and
+        (? or exists(select 1 from pairings where token_id=t.id and hostname=?)) and
         (select count(*) from enrollments where token_id=t.id)<max_uses""",
-            (digest(match[1]), stamp),
+            (digest(match[1]), stamp, match[1].startswith("pe_"), body.hostname),
         ).fetchone()
     )
     if not grant:

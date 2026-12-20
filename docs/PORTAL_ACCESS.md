@@ -27,7 +27,7 @@ PANOPTIC_ADMIN_NET=192.168.60.25
 - `PANOPTIC_BIND_IP` is a single IPv4 address assigned to the VM. It determines which interface listens.
 - `PANOPTIC_ADMIN_NET` is one trusted workstation IP or a network such as `192.168.60.0/24`. Start with one workstation. This grants network access to the console and API. Panoptic still checks login and permissions.
 - Set `PANOPTIC_HOST=panoptic.home.arpa` if you prefer a DNS name. Create a private DNS record pointing to the VM and use that name for every browser, sensor and collector. Supply a lowercase fully qualified name without a scheme, port, path or trailing dot.
-- Optionally set `PANOPTIC_SENSOR_NET=192.168.50.0/24` for Windows sources. From this network Caddy allows only POST to `/api/v1/ingest`, `/api/v1/sensor/sync`, `/api/v1/sensor/preflight`, `/api/v1/sensor/enroll`, `/api/v1/sensor/enrollment-status` and `/api/v1/sensor/check-in`. A host matching the admin range gets full network access, so choose the ranges carefully. Omit this line for admin access only.
+- Optionally set `PANOPTIC_SENSOR_NET=192.168.50.0/24` for Windows sources. From this network Caddy allows only POST to `/api/v1/ingest`, `/api/v1/sensor/sync`, `/api/v1/sensor/pair`, `/api/v1/sensor/preflight`, `/api/v1/sensor/enroll`, `/api/v1/sensor/enrollment-status` and `/api/v1/sensor/check-in`. A host matching the admin range gets full network access, so choose the ranges carefully. Omit this line for admin access only.
 
 Private IPv4 ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and VPN addresses within `100.64.0.0/10` are supported. The proxy checks values on startup. Public and wildcard binds are unsupported.
 
@@ -47,9 +47,12 @@ On the VM export **only the public root certificate**. The private key remains i
 ```sh
 docker compose exec -T portal cat /data/caddy/pki/authorities/local/root.crt > "$HOME/panoptic-root.crt"
 sha256sum "$HOME/panoptic-root.crt"
+docker compose exec -T panoptic python -m server.portal < "$HOME/panoptic-root.crt"
 ```
 
-Transfer the file to the workstation over an authenticated channel. Compare the complete SHA-256 fingerprint with the result on the VM using a trusted channel before importing. For a Windows browser, open PowerShell in the folder containing the certificate.
+The last command copies only the public CA to the application for Windows kits. The setup wizard handles this automatically. Repeat after a CA change and discard old kits. The CA key stays in the portal volume.
+
+Transfer the file to the administrator workstation over an authenticated channel. Compare the complete SHA-256 fingerprint with the result on the VM using a trusted channel before importing. For a Windows browser, open PowerShell in the folder containing the certificate.
 
 ```powershell
 Get-FileHash .\panoptic-root.crt -Algorithm SHA256
@@ -61,7 +64,7 @@ Once verified, install it for your user and restart your browser. Record the cer
 Import-Certificate -FilePath .\panoptic-root.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
-For a Linux workstation verify the HTTPS connection with `curl --cacert panoptic-root.crt https://192.168.50.10/api/v1/health` and import the verified root into the browser's trusted authorities. Browsers with separate trust stores may need their own import. Windows sensors require the [Local Machine trust store](INSTALLATION.md#example-for-a-private-lab) for this same verified root.
+For a Linux workstation verify the HTTPS connection with `curl --cacert panoptic-root.crt https://192.168.50.10/api/v1/health` and import the verified root into the browser's trusted authorities. Browsers with separate trust stores may need their own import. The Windows kit offers to add this same verified CA to the Local Computer store after pairing. For advanced token deployment, [install machine trust separately](INSTALLATION.md#example-for-a-private-lab).
 
 ## 4. Sign in
 
@@ -71,7 +74,7 @@ Open **https://192.168.50.10** or the configured DNS URL. Use standard HTTPS por
 docker compose exec panoptic cat /data/setup-token
 ```
 
-Existing installations use their current accounts. If setup unexpectedly reappears, stop and verify the project and volumes. Use this same HTTPS origin for [endpoint enrollment](ENDPOINT_ONBOARDING.md). Check that a sensor-only workstation gets HTTP 403 for the console.
+Existing installations use their current accounts. If setup unexpectedly reappears, stop and verify the project and volumes. Use this same HTTPS origin for [endpoint enrollment](ENROLLMENT.md). Check that a sensor-only workstation gets HTTP 403 for the console.
 
 ## Maintenance and recovery
 

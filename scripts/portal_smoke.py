@@ -1,5 +1,6 @@
 """Test the optional HTTPS profile from inside a disposable Compose network."""
 
+import hashlib
 import http.client
 import inspect
 import json
@@ -16,7 +17,7 @@ def probe():
     tls = ssl.create_default_context(cadata=spec["ca"])
     host = spec["host"]
 
-    def request(path, payload=None):
+    def request(path, payload=None, session=""):
         conn = http.client.HTTPSConnection(host, context=tls, timeout=5)
         with socket.create_connection(("portal", 8443), timeout=5) as sock:
             conn.sock = tls.wrap_socket(sock, server_hostname=host)
@@ -28,6 +29,7 @@ def probe():
                     headers={
                         "Origin": "https://" + host,
                         "Content-Type": "application/json",
+                        "Cookie": session,
                         "X-Forwarded-For": "192.168.10.20",
                     },
                 )
@@ -40,6 +42,11 @@ def probe():
         assert request("/")[0] == 200
         status, cookie, _ = request("/api/v1/login", spec["credentials"])
         assert status == 200 and "secure" in cookie.lower()
+        status, _, body = request("/api/v1/pairings", session=cookie.split(";", 1)[0])
+        assert (
+            status == 200
+            and json.loads(body)["root_sha256"] == hashlib.sha256(spec["ca"].encode()).hexdigest()
+        )
     else:
         assert request("/")[0] == 403
         assert request("/api/v1/session")[0] == 403
@@ -47,6 +54,9 @@ def probe():
         assert request("/api/v1/ingest", [])[0] == 401
         assert request("/api/v1/sensor/preflight", {"hostname": "lab"})[0] == 401
         device = {"hostname": "lab", "version": "3.1.1"}
+        assert request("/api/v1/sensor/pair", device)[0] == 401
+        assert request("/api/v1/pairings")[0] == 403
+        assert request("/api/v1/enrollment-kit")[0] == 403
         assert request("/api/v1/sensor/enroll", dict(device, credential="ps_" + "a" * 43))[0] == 401
         assert (
             request(
@@ -113,6 +123,9 @@ def check(compose, env, credentials):
                 ).decode()
                 assert not ca or ca == root
                 ca = root
+                compose(
+                    "exec", "-T", "panoptic", "python", "-m", "server.portal", data=root.encode()
+                )
                 spec = dict(
                     admin=admin,
                     host=env["PANOPTIC_HOST"] or env["PANOPTIC_BIND_IP"],
@@ -120,7 +133,7 @@ def check(compose, env, credentials):
                     credentials=credentials if admin else None,
                 )
                 code = (
-                    "import http.client, json, socket, ssl, sys\n"
+                    "import hashlib, http.client, json, socket, ssl, sys\n"
                     + inspect.getsource(probe)
                     + "\nprobe()"
                 )

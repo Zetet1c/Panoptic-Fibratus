@@ -2,6 +2,10 @@
 
 ## Current state
 
+The v0.2.0-rc.2 branch adds [guided Windows pairing](docs/ENROLLMENT.md) and [Falcon workflow research](docs/FALCON_RESEARCH.md). The HTTPS contract exercises a quiet managed sensor after code approval. Confirm elevation, machine trust, the real service and the scheduled task on a fresh VM.
+
+## Earlier work
+
 The initial implementation was merged into `main` in pull request #1. The direct HTTPS portal and investigation sessions were developed separately on `codex/investigation-sessions`, starting from merge commit `813f6d5`. The merged baseline is tagged v0.1.0. The codex/endpoint-enrollment branch adds the setup wizard, stock enrollment and endpoint rules for v0.2.0-rc.1. Windows CI checks the extracted signed MSI and CLI. Live service and task testing is outstanding.
 
 | Milestone | Evidence |

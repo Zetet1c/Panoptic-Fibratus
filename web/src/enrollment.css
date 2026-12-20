@@ -113,3 +113,133 @@
   background: var(--bg);
   padding: 12px;
 }
+.enrollment-modes {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.enrollment-modes button {
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 8px 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+}
+.enrollment-modes button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.pairing-setup h2 span {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+.pairing-setup strong,
+.pairing-empty h3 {
+  color: var(--text);
+  font-weight: 580;
+}
+.pairing-setup .enrollment-steps p:last-child {
+  margin-bottom: 0;
+}
+.pairing-verify,
+.pairing-empty,
+.pairing-request {
+  border-top: 1px solid var(--border);
+}
+.pairing-verify {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 20px;
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+  border-radius: 0 0 11px 11px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pairing-verify svg {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.pairing-verify code {
+  color: var(--text);
+  user-select: all;
+}
+.pairing-verify > div {
+  display: grid;
+  gap: 5px;
+  flex: 1 1 min(600px, 80%);
+  min-width: 0;
+}
+.pairing-verify details[open] {
+  width: 100%;
+}
+.pairing-verify details p {
+  margin-top: 6px;
+}
+.pairing-verify .row {
+  row-gap: 2px;
+}
+.pairing-request .b-pending {
+  color: var(--orange);
+}
+.pairing-request .b-approved {
+  color: var(--accent);
+}
+.pairing-request .b-denied {
+  color: var(--red);
+}
+.pairing-request h3 {
+  font-size: 14px;
+}
+.pairing-request small {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.pairing-form,
+.pairing-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: 100%;
+}
+.pairing-form label {
+  min-width: 0;
+}
+.pairing-form input {
+  width: 136px;
+  letter-spacing: 0.19em;
+}
+.pairing-form select {
+  width: 184px;
+}
+.pairing-form .error {
+  flex-basis: 100%;
+}
+.pairing-progress {
+  column-gap: 32px;
+}
+@media (max-width: 540px) {
+  .enrollment-modes {
+    gap: 0;
+  }
+  .enrollment-modes button {
+    padding-inline: 6px;
+  }
+  .pairing-verify {
+    padding: 12px 15px;
+  }
+  .pairing-form label,
+  .pairing-form select {
+    width: 100%;
+  }
+}
