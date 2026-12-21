@@ -31,7 +31,7 @@ Use Docker Engine 28+ for [loopback publication isolation](https://docs.docker.c
 
 ## Start the console
 
-For the guided LAN or VPN setup, clone the [release](https://github.com/arhodges20/Panoptic-Fibratus/releases/tag/v0.2.0-rc.2), enter its directory and run `sudo python3 scripts/setup.py`. Follow [portal certificate trust](PORTAL_ACCESS.md#3-trust-the-public-ca-certificate-once) and [Windows enrollment](ENROLLMENT.md). The steps below describe the manual loopback and external proxy options.
+For the guided LAN or VPN setup, clone the [release](https://github.com/arhodges20/Panoptic-Fibratus/releases/tag/v0.2.0-rc.3), enter its directory and run `sudo python3 scripts/setup.py`. Follow [portal certificate trust](PORTAL_ACCESS.md#3-trust-the-public-ca-certificate-once) and [Windows enrollment](ENROLLMENT.md). The steps below describe the manual loopback and external proxy options.
 
 ```sh
 git clone --branch main https://github.com/arhodges20/Panoptic-Fibratus.git

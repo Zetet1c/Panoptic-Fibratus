@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0-rc.3
+
+- Replaced the endpoint detail dialog with seven host views and direct navigation between devices in the current list.
+- Added a read-only endpoint history, separate assignment and enrollment policy details, and sorting by service check-in.
+- Added collapsible sidebar sections, keyboard host search, and saved column preferences. Existing permissions still apply.
+- Console-only update from rc.2. Keeps the pinned Windows helper, existing enrollment workflow and database schema.
+
 ## v0.2.0-rc.2
 
 - Added reusable Windows kits, guided certificate verification, admin approval by device code and live enrollment progress.

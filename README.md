@@ -13,7 +13,7 @@ A self-hosted security console for [Fibratus](https://github.com/rabbitstack/fib
 Use a private Ubuntu Server 24.04 VM with Docker Engine 28+, the Compose plugin, Git, two virtual CPUs, 4 GB RAM and local SSD space for events and a snapshot. A 4-core, 8 GB VM provides more room for building and investigation queries. The [installation guide](docs/INSTALLATION.md) starts with a clean VM.
 
 ```sh
-git clone --branch v0.2.0-rc.2 https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch v0.2.0-rc.3 https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 sudo python3 scripts/setup.py
 ```
@@ -48,6 +48,12 @@ Token deployment and existing-host adoption remain under **Advanced · Tokens & 
 Read [setup and recovery](docs/ENROLLMENT.md) first. The helper is unsigned. Stock Fibratus includes response actions. Review the defaults in an isolated VM before broader use.
 
 **Mode matters.** Detection mode receives matched system events with rule metadata. These can differ from local alerts. Raw forwarding disables local rule evaluation in that instance. Use raw mode only on a separate isolated lab host. Quiet traffic does not prove sensor health. Failed HTTP deliveries may be lost.
+
+## Work with a device
+
+Open **All endpoints** or press **Ctrl+K** / **Cmd+K** to find a host. Review its detections, activity, rules, policies, health and history in [one device page](docs/ENDPOINT_MANAGEMENT.md). Use the arrows to compare adjacent hosts and the back link to return to the filtered inventory.
+
+![Device overview in the synthetic demo](docs/screenshots/endpoint-overview.png)
 
 ## Deploy policies and follow activity
 

@@ -55,7 +55,7 @@ A successful empty first poll returns `{"items":[],"total":0,"next_cursor":0}`. 
 | `/rules`, `/policies` | Matching scope | Complete catalog with revision metadata |
 | `/rules/{id}`, `/policies/{id}` | Matching scope | Source, document and history, optional `?version=N` |
 | `/system` | `health` | Service statistics and retention |
-| `/health` | Public | `{"status":"ok","version":"0.2.0-rc.2"}` when the database check succeeds |
+| `/health` | Public | `{"status":"ok","version":"0.2.0-rc.3"}` when the database check succeeds |
 
 One key can have multiple scopes. All retained records in each selected dataset are readable. Use a separate key for each consumer. To rotate, create a replacement with the same scopes, update the collector without resetting its checkpoint, verify delivery, then revoke the old key. API keys cannot read investigation comments, export policies, administer users or submit events.
 
@@ -144,3 +144,10 @@ Only an administrator can submit `POST /pairings/{id}/approve` with a string cod
 Console routes use browser sessions. Administrators issue and revoke grants with `GET/POST /enrollment-tokens` and `POST /enrollment-tokens/{id}/revoke`. Only issuance returns a usable secret. The listing includes install and adoption commands without tokens. Signed-in users can browse `GET /endpoint-rules?scope=host&target=1` or `scope=group`, and `GET /telemetry` with record filters. Administrators can POST a scope, target, rule UUID in `uid`, published `revision` for custom rules and boolean `enabled` to `/endpoint-rules`. Use null for inheritance. Delivery is pull-based and requires local opt-in.
 
 On a private HTTPS deployment the helper posts to `/sensor/preflight` without consuming a grant, then redeems it on `/sensor/enroll` with Bearer authorization. Device Basic authentication protects `/sensor/enrollment-status`, `/sensor/check-in` and `/ingest`. See [setup](ENROLLMENT.md) for restrictions and proxy routes. The management report carries a service state and configured IDs and fingerprints. It is independent of an accepted event batch.
+
+
+## Device views
+
+Signed-in users can request `GET /api/v1/endpoints/{id}` for the effective assignment and its published revision, plus the enrollment policy snapshot if available. These fields describe configuration intent. Use the last reported rule inventory for delivery evidence. Inventory supports sorting by `checked` for service check-in time.
+
+`GET /api/v1/endpoints/{id}/history` requires a console session. It returns up to 50 recent entries in descending server time, each with `timestamp`, `kind`, `title` and `detail`. Only administrators see entries derived from the audit log. See [endpoint management](ENDPOINT_MANAGEMENT.md) for coverage and retention.

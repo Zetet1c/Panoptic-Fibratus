@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field, StringConstraints
 
 from .auth import DB, Admin, Model
-from .core import VERSION, audit, digest, now
+from .core import audit, digest, now
 from .deployments import compile_overlay
 from .fibratus import config
 from .ingestion import source_token
@@ -17,8 +17,10 @@ from .inventory import validate
 
 router = APIRouter(tags=["Sensor enrollment"])
 SENSOR = "3.1.1"
+# Console-only releases keep the existing verified Windows helper and checksum.
+HELPER_VERSION = "0.2.0-rc.2"
 RELEASES = "https://github.com/arhodges20/Panoptic-Fibratus/releases"
-INSTALLER = f"{RELEASES}/download/v{VERSION}/Panoptic-Enroll-windows-amd64.exe"
+INSTALLER = f"{RELEASES}/download/v{HELPER_VERSION}/Panoptic-Enroll-windows-amd64.exe"
 
 
 INSTALLER_HASH = Path(__file__).with_name("installer.sha256").read_text().split()[0]
@@ -151,7 +153,7 @@ def tokens(request: Request, conn: DB, user: Admin):
         "origin": request.app.state.origin,
         "version": SENSOR,
         "installer_url": INSTALLER,
-        "release_url": f"{RELEASES}/tag/v{VERSION}",
+        "release_url": f"{RELEASES}/tag/v{HELPER_VERSION}",
     }
 
 

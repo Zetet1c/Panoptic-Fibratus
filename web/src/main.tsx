@@ -3,6 +3,8 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
   type FormEvent,
@@ -58,16 +60,17 @@ const Investigation = lazy(() => import("./Investigation"));
 const Rules = lazy(() => import("./Rules"));
 
 type Session = { setup: boolean; demo: boolean; user: User | null };
-const groups: [string, [string, string, LucideIcon][]][] = [
+type Destination = [string, string, LucideIcon];
+const groups: [string, Destination[]][] = [
   ["Overview", [["dashboard", "Dashboard", LayoutDashboard]]],
   [
     "Endpoints",
     [
       ["endpoints", "All endpoints", Monitor],
-      ["enrollment", "Sensor enrollment", MonitorCheck],
+      ["sensors", "Sensor health", Activity],
       ["groups", "Host groups", FolderTree],
       ["deployments", "Deployments", CloudUpload],
-      ["sensors", "Sensor health", Activity],
+      ["enrollment", "Sensor enrollment", MonitorCheck],
     ],
   ],
   [
@@ -84,9 +87,9 @@ const groups: [string, [string, string, LucideIcon][]][] = [
     "Investigation",
     [
       ["telemetry", "Telemetry", Database],
+      ["events", "Event explorer", Search],
       ["live", "Live activity", Radio],
       ["investigations", "Investigation sessions", ClipboardList],
-      ["events", "Event explorer", Search],
       ["workspace", "Workspace", NotebookText],
     ],
   ],
@@ -105,7 +108,7 @@ const groups: [string, [string, string, LucideIcon][]][] = [
 const adminOnly = ["enrollment", "users", "keys", "audit", "system"];
 function Brand() {
   return (
-    <a className="brand" href="#dashboard">
+    <a className="brand" href="#dashboard" aria-label="Panoptic">
       <img src="/panoptic.svg" alt="" width="33" height="33" />
       <span>Panoptic</span>
     </a>
@@ -225,6 +228,174 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+type HostMatch = { id: number; hostname: string; ip: string };
+type Command = {
+  key: string;
+  name: string;
+  hint?: string;
+  Icon: LucideIcon;
+  run: () => void;
+};
+
+function ConsoleSearch({
+  pages,
+  go,
+  close,
+}: {
+  pages: Destination[];
+  go: PageProps["go"];
+  close: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const selected = useRef<HTMLButtonElement>(null);
+  const [value, setValue] = useState("");
+  const [choice, setChoice] = useState("");
+  const [hosts, setHosts] = useState<HostMatch[] | null>();
+  const q = value.trim();
+  const findHosts = q.length >= 2;
+  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    if (!findHosts) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const params = new URLSearchParams({
+        q,
+        limit: "5",
+        sort: "hostname",
+        order: "asc",
+      });
+      try {
+        const { items } = await api<{ items: HostMatch[] }>(
+          "/endpoints?" + params,
+        );
+        if (current)
+          setHosts(items.map(({ id, hostname, ip }) => ({ id, hostname, ip })));
+      } catch {
+        if (current) setHosts(null);
+      }
+    }, 200);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [q, findHosts]);
+
+  const commands: Command[] = pages
+    .filter(
+      ([id, name]) =>
+        name.toLowerCase().includes(q.toLowerCase()) ||
+        id.includes(q.toLowerCase()),
+    )
+    .map(([key, name, Icon]) => ({
+      key,
+      name,
+      Icon,
+      hint: "Page",
+      run: () => go(key),
+    }));
+  for (const { id, hostname, ip } of hosts || []) {
+    commands.push({
+      key: "host-" + id,
+      name: hostname,
+      Icon: Monitor,
+      hint: ip || "Endpoint",
+      run: () => go("endpoints", { id: String(id) }),
+    });
+  }
+  if (q) {
+    for (const [id, name] of [
+      ["endpoints", "endpoints"],
+      ["alerts", "detections"],
+      ["events", "events"],
+      ["rules", "rules"],
+    ]) {
+      commands.push({
+        key: "search-" + id,
+        name: `Search ${name} for “${q}”`,
+        Icon: ScanSearch,
+        run: () => go(id, { q }),
+      });
+    }
+  }
+  // Keep the user's selection when endpoint results arrive above it.
+  const active =
+    commands.find((command) => command.key === choice) || commands[0];
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: "nearest" });
+  }, [active.key, hosts, q]);
+
+  return (
+    <Modal title="Search console" onClose={close}>
+      <div className="stack">
+        <input
+          ref={input}
+          role="combobox"
+          aria-label="Search"
+          aria-controls="console-results"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-activedescendant={"result-" + active.key}
+          autoComplete="off"
+          maxLength={256}
+          placeholder="Find a page, hostname or IP address…"
+          value={value}
+          onChange={(e) => {
+            if (e.target.value.trim() !== q) setHosts(undefined);
+            setChoice("");
+            setValue(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter") {
+              e.preventDefault();
+              active.run();
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const next =
+                commands.indexOf(active) + (e.key === "ArrowDown" ? 1 : -1);
+              setChoice(
+                commands[(next + commands.length) % commands.length].key,
+              );
+            }
+          }}
+        />
+        <div
+          className="command"
+          id="console-results"
+          role="listbox"
+          aria-label="Search results"
+        >
+          {commands.map(({ key, name, Icon, hint, run }) => (
+            <button
+              key={key}
+              className="ghost"
+              id={"result-" + key}
+              role="option"
+              aria-label={name}
+              aria-selected={active.key === key}
+              tabIndex={-1}
+              ref={active.key === key ? selected : null}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={run}
+            >
+              <Icon />
+              <span>{name}</span>
+              {hint && <small>{hint}</small>}
+            </button>
+          ))}
+        </div>
+        <div className="muted small" role="status">
+          {findHosts && hosts === undefined
+            ? "Finding endpoints…"
+            : hosts === null
+              ? "Endpoint suggestions unavailable. You can still search inventory."
+              : "↑ ↓ to move · Enter to open · Esc to close"}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function Console({
   user,
   demo,
@@ -234,14 +405,36 @@ function Console({
   demo: boolean;
   onAuth: (s: Session) => void;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const listScroll = useRef(0);
   const [hash, setHash] = useState(location.hash),
     [narrow, setNarrow] = useState(
-      localStorage.getItem("sidebar") === "compact",
+      () => localStorage.getItem("sidebar") === "compact",
+    ),
+    [collapsed, setCollapsed] = useState(
+      () =>
+        localStorage.getItem("sidebar-groups")?.split(",").filter(Boolean) ?? [
+          "Administration",
+        ],
     ),
     [overlay, setOverlay] = useState(""),
-    [q, setQ] = useState(""),
     [error, setError] = useState("");
   const [page, query] = (hash.slice(1) || "dashboard").split("?");
+  const params = new URLSearchParams(query);
+  // Inventory owns its filter and detail state. Other pages still initialize
+  // forms from the URL on mount, so preserve their existing reset behavior.
+  const inventory = page === "endpoints" || page === "sensors";
+  const pageKey = inventory ? page : hash;
+  const id = inventory ? params.get("id") : null;
+  const tab = id && (params.get("tab") || "overview");
+  function toggleGroup(label: string) {
+    const next = collapsed.includes(label)
+      ? collapsed.filter((name) => name !== label)
+      : [...collapsed, label];
+    setCollapsed(next);
+    localStorage.setItem("sidebar-groups", next.join(","));
+  }
   const allowed = groups.map(([label, items]) => ({
     label,
     items: items.filter(
@@ -256,12 +449,16 @@ function Console({
   const go: PageProps["go"] = (name, params) => {
     setOverlay("");
     location.hash = name + (params ? "?" + new URLSearchParams(params) : "");
+    // Apply list controls in the current input event. A quick sort can run
+    // before hashchange and otherwise replace a just-submitted search.
+    if (inventory && name === page && !id && !params?.id)
+      setHash(location.hash);
   };
   useEffect(() => {
     const navigate = () => {
+      if (inventory && !id) listScroll.current = window.scrollY;
       setOverlay("");
       setHash(location.hash);
-      window.scrollTo(0, 0);
     };
     const key = (e: KeyboardEvent) => {
       if (
@@ -270,7 +467,6 @@ function Console({
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        setQ("");
         setOverlay("search");
       }
       if (e.key === "Escape" && overlay === "nav") setOverlay("");
@@ -281,11 +477,35 @@ function Console({
       window.removeEventListener("hashchange", navigate);
       window.removeEventListener("keydown", key);
     };
-  }, [overlay]);
+  }, [overlay, inventory, id]);
+  useLayoutEffect(() => {
+    listScroll.current = 0;
+  }, [page]);
+  useLayoutEffect(() => {
+    window.scrollTo(0, id ? 0 : listScroll.current);
+  }, [pageKey, id, tab]);
+  const menuOpen = overlay === "nav";
+  useEffect(() => {
+    const active =
+      nav.current?.querySelector<HTMLAnchorElement>("a[aria-current]");
+    active?.scrollIntoView({ block: "nearest" });
+    if (menuOpen) active?.focus();
+  }, [page, narrow, menuOpen]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const trigger = menu.current;
+    const mobile = window.matchMedia("(max-width: 850px)");
+    const close = () => setOverlay("");
+    mobile.addEventListener("change", close);
+    return () => {
+      mobile.removeEventListener("change", close);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
   useEffect(() => {
     document.title = title + " · Panoptic";
   }, [title]);
-  const props = { page, params: new URLSearchParams(query), user, demo, go };
+  const props = { page, params, user, demo, go };
   const Page =
     page === "enrollment"
       ? Enrollment
@@ -320,37 +540,54 @@ function Console({
   return (
     <div
       className={
-        "shell" +
-        (narrow ? " compact" : "") +
-        (overlay === "nav" ? " show-nav" : "")
+        "shell" + (narrow ? " compact" : "") + (menuOpen ? " show-nav" : "")
       }
     >
-      {overlay === "nav" && (
+      {menuOpen && (
         <button
           aria-label="Close menu"
           className="scrim"
           onClick={() => setOverlay("")}
         />
       )}
-      <aside className="side">
+      <aside
+        className="side"
+        id="navigation"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) setOverlay("");
+        }}
+      >
         <Brand />
-        <nav>
+        <nav ref={nav} aria-label="Console">
           {allowed.map(({ label, items }) => (
             <div className="nav-group" key={label}>
-              <h3>{label}</h3>
-              {items.map(([id, name, Icon]) => (
-                <a
-                  key={id}
-                  title={name}
-                  href={"#" + id}
-                  onClick={() => setOverlay("")}
-                  aria-label={name}
-                  aria-current={page === id ? "page" : undefined}
-                >
-                  <Icon />
-                  <span>{name}</span>
-                </a>
-              ))}
+              {items.length > 1 && (
+                <h3>
+                  <button
+                    className="ghost"
+                    aria-expanded={!collapsed.includes(label)}
+                    aria-controls={"nav-" + label}
+                    onClick={() => toggleGroup(label)}
+                  >
+                    {label}
+                    <ChevronRight size={13} />
+                  </button>
+                </h3>
+              )}
+              <div id={"nav-" + label}>
+                {items.map(([id, name, Icon]) => (
+                  <a
+                    key={id}
+                    title={name}
+                    href={"#" + id}
+                    aria-label={name}
+                    aria-current={page === id ? "page" : undefined}
+                  >
+                    <Icon />
+                    <span>{name}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           ))}
         </nav>
@@ -367,7 +604,7 @@ function Console({
           <ChevronsUpDown />
         </button>
       </aside>
-      <div className="shell-main">
+      <div className="shell-main" inert={menuOpen}>
         <div className="top-bar">
           <button
             className="icon ghost toggle"
@@ -382,6 +619,9 @@ function Console({
           <button
             className="icon ghost mobile-menu"
             aria-label="Open navigation"
+            ref={menu}
+            aria-expanded={menuOpen}
+            aria-controls="navigation"
             onClick={() => setOverlay("nav")}
           >
             <Menu />
@@ -394,10 +634,7 @@ function Console({
           <div className="top-right">
             <button
               className="search-trigger"
-              onClick={() => {
-                setQ("");
-                setOverlay("search");
-              }}
+              onClick={() => setOverlay("search")}
               aria-label="Search console"
             >
               <Search size={15} />
@@ -416,7 +653,7 @@ function Console({
           </div>
         </div>
         <main className="content">
-          <Boundary key={hash}>
+          <Boundary key={pageKey}>
             <Suspense fallback={<Loading />}>
               {group ? (
                 <Page {...props} />
@@ -470,46 +707,11 @@ function Console({
       )}
       {overlay === "password" && <Password close={() => setOverlay("")} />}
       {overlay === "search" && (
-        <Modal title="Search console" onClose={() => setOverlay("")}>
-          <div className="stack">
-            <input
-              autoFocus
-              aria-label="Search"
-              placeholder="Search pages, hosts or activity…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            <div className="command">
-              {q.trim() &&
-                [
-                  ["alerts", "detections"],
-                  ["events", "events"],
-                  ["endpoints", "endpoints"],
-                  ["rules", "rules"],
-                ].map(([id, name]) => (
-                  <button
-                    key={id}
-                    className="ghost"
-                    onClick={() => go(id, { q: q.trim() })}
-                  >
-                    <ScanSearch />
-                    Search {name} for “{q}”
-                  </button>
-                ))}
-              {allowed
-                .flatMap(({ items }) => items)
-                .filter(([, name]) =>
-                  name.toLowerCase().includes(q.toLowerCase()),
-                )
-                .map(([id, name, Icon]) => (
-                  <button className="ghost" key={id} onClick={() => go(id)}>
-                    <Icon />
-                    {name}
-                  </button>
-                ))}
-            </div>
-          </div>
-        </Modal>
+        <ConsoleSearch
+          pages={allowed.flatMap(({ items }) => items)}
+          go={go}
+          close={() => setOverlay("")}
+        />
       )}
     </div>
   );

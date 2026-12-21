@@ -36,43 +36,8 @@ import {
   download,
 } from "./ui";
 import "./investigations.css";
-
-function useQuery<T>(path: string, refresh = 0) {
-  const [result, setResult] = useState<{
-    path: string;
-    data?: T;
-    error?: string;
-  }>();
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!path) return;
-    let current = true;
-    setResult(undefined);
-    api<T>(path)
-      .then((data) => {
-        if (current) setResult({ path, data });
-      })
-      .catch((e: Error) => {
-        if (current) setResult({ path, error: e.message });
-      });
-    return () => {
-      current = false;
-    };
-  }, [path, refresh, retry]);
-  const data = path === result?.path ? result.data : undefined;
-  const fallback =
-    result?.error && path === result.path ? (
-      <div className="error row" role="alert">
-        {result.error}{" "}
-        <button onClick={() => setRetry((n) => n + 1)}>Retry</button>
-      </div>
-    ) : (
-      <div className="inv-loading" role="status">
-        Loading records…
-      </div>
-    );
-  return { data, fallback };
-}
+import { Fields, useQuery, type Endpoint } from "./inventoryShared";
+import { HostPage, type Host, hostTab } from "./HostPage";
 
 function useMutation() {
   const [busy, setBusy] = useState(false);
@@ -98,25 +63,6 @@ function useMutation() {
       </div>
     ),
   };
-}
-
-function Fields({ values }: { values: Record<string, ReactNode> }) {
-  return (
-    <dl className="inv-fields">
-      {Object.entries(values).map(([key, value]) => (
-        <div key={key}>
-          <dt>{key}</dt>
-          <dd>
-            {value === "" || value == null ? (
-              <span className="muted">Unknown</span>
-            ) : (
-              value
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 function Filter({
@@ -206,34 +152,6 @@ type Group = {
   policy_id: number | null;
   policy_name: string;
   count: number;
-};
-type Endpoint = {
-  id: number;
-  hostname: string;
-  group_id: number | null;
-  group_name: string;
-  policy_id: number | null;
-  policy_name: string;
-  mode: string;
-  created: string;
-  first_seen: string;
-  last_seen: string;
-  last_alert: string;
-  last_event: string;
-  checked: string | null;
-  service: string | null;
-  managed: boolean | null;
-  setup: string | null;
-  health: string;
-  reason: string;
-  activity: string;
-  alerts: number;
-  events: number;
-  notes: string;
-  tags: string[];
-  ip: string;
-  version: string;
-  os: string;
 };
 type RecordItem = {
   id: number;
@@ -700,6 +618,7 @@ type Column = keyof typeof columns;
 const sortable = [
   "hostname",
   "created",
+  "checked",
   "last_seen",
   "alerts",
   "events",
@@ -717,27 +636,53 @@ function Inventory(props: Props) {
   const path = "/endpoints?" + query({ limit: "25", ...params });
   const { data, fallback } = useQuery<Results<Endpoint>>(path, refresh);
   const groups = useQuery<Results<Group>>("/groups", refresh);
-  const policies = useQuery<Results<Policy>>(admin ? "/policies" : "", refresh);
-  const endpoint = useQuery<Endpoint>(
+  const policies = useQuery<Results<Policy>>(
+    admin && ["add", "edit"].includes(action) ? "/policies" : "",
+    refresh,
+  );
+  const endpoint = useQuery<Host>(
     id && /^\d+$/.test(id) ? "/endpoints/" + id : "",
     refresh,
   );
   const { selected, clear, box, all } = useSelection(path);
   const [group, setGroup] = useState("");
   const { busy, warning, run } = useMutation();
-  const [visible, setVisible] = useState<Column[]>(
-    sensors
-      ? ["health", "checked", "last_seen", "last_alert", "last_event"]
-      : [
-          "health",
-          "checked",
-          "last_seen",
-          "alerts",
-          "group_name",
-          "policy_name",
-          "mode",
-        ],
-  );
+  const defaults: Column[] = sensors
+    ? ["health", "checked", "last_seen", "last_alert", "last_event"]
+    : [
+        "health",
+        "checked",
+        "last_seen",
+        "alerts",
+        "group_name",
+        "policy_name",
+        "mode",
+      ];
+  const preference =
+    "panoptic.columns." + props.demo + "." + props.user.username + "." + page;
+  const [visible, setVisible] = useState<Column[]>(() => {
+    try {
+      const stored = localStorage.getItem(preference);
+      if (stored !== null)
+        return Array.from(
+          new Set(
+            stored
+              .split(",")
+              .filter((k): k is Column => Object.hasOwn(columns, k)),
+          ),
+        );
+    } catch {
+      /* Private browsing may block local preferences. */
+    }
+    return defaults;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(preference, visible.join(","));
+    } catch {
+      /* Remain usable in memory. */
+    }
+  }, [preference, visible]);
   const order = (key: string) =>
     sortable.includes(key) ? (
       <button
@@ -756,7 +701,21 @@ function Inventory(props: Props) {
     ) : (
       columns[key as Column]
     );
-  const close = () => change({ id: "", action: "" });
+  const back = "#" + page + (query(params) ? "?" + query(params) : "");
+  const close = () => {
+    if (id) {
+      const current = new URLSearchParams(props.params);
+      current.delete("action");
+      go(page, Object.fromEntries(current));
+      if (action === "rotate") reload();
+    } else {
+      change({ action: "" });
+      if (action === "add") reload();
+    }
+  };
+  const openHost = (e: Endpoint, tab = "") =>
+    go(page, clean({ ...params, id: String(e.id), tab }));
+
   const items = data?.items || [];
   function cell(e: Endpoint, key: Column) {
     const value = e[key];
@@ -783,7 +742,8 @@ function Inventory(props: Props) {
           className="inv-link"
           onClick={(ev) => {
             ev.stopPropagation();
-            go(key, { endpoint: String(e.id) });
+            if (key === "alerts") openHost(e, "detections");
+            else go(key, { endpoint: String(e.id) });
           }}
         >
           {value}
@@ -795,191 +755,222 @@ function Inventory(props: Props) {
   }
   return (
     <>
-      <Header
-        title={sensors ? "Sensor health" : "All endpoints"}
-        subtitle={
-          sensors
-            ? "Compare service check-ins with traffic received by this console. Open a host to inspect its rules."
-            : "Manage Windows hosts, collection modes and desired policy assignments."
-        }
-      >
-        <button className="icon" aria-label="Refresh" onClick={reload}>
-          <RefreshCw size={16} />
-        </button>
-        <button
-          disabled={!items.length}
-          title="Export visible columns on this page"
-          onClick={() =>
-            download(
-              "endpoints.csv",
-              fileCSV([
-                ["Hostname", ...visible.map((k) => columns[k])],
-                ...items.map((e) => [e.hostname, ...visible.map((k) => e[k])]),
-              ]),
-            )
+      <div hidden={!!id}>
+        <Header
+          title={sensors ? "Sensor health" : "All endpoints"}
+          subtitle={
+            sensors
+              ? "Compare service check-ins with traffic received by this console. Open a host to inspect its rules."
+              : "Manage Windows hosts, collection modes and desired policy assignments."
           }
         >
-          <Download size={16} />
-          Export page
-        </button>
-        {sensors && (
-          <button onClick={() => go("deployments")}>Deployments</button>
-        )}
-        {admin && !sensors && (
-          <>
-            <button
-              title="Manual configuration"
-              onClick={() => change({ action: "add" })}
-            >
-              Add endpoint
-            </button>
-            <button className="primary" onClick={() => go("enrollment")}>
-              <Plus size={16} />
-              Enroll sensor
-            </button>
-          </>
-        )}
-      </Header>
-      <div className="stack">
-        {sensors && (
-          <div className="panel pad">
-            <Fields
-              values={{
-                Running:
-                  "Windows reported a running service within 15 minutes.",
-                Unknown:
-                  "No recent service report. Traffic alone cannot verify health.",
-                Stale:
-                  "Managed check-in overdue or no traffic for 24 hours on a legacy host.",
-                Degraded:
-                  "Review setup, service, inventory or ingestion errors.",
-              }}
-            />
-          </div>
-        )}
-        <section className="panel">
-          <div className="row inv-tools">
-            <SearchBar
-              value={params.q || ""}
-              search={(q) => change({ q })}
-              placeholder="Search endpoints"
-            />
-            <Filter
-              name="Groups"
-              value={params.group_id || ""}
-              options={(groups.data?.items || []).map((g) => [
-                String(g.id),
-                g.name,
-              ])}
-              change={(group_id) => change({ group_id })}
-            />
-            <Filter
-              name="Health states"
-              value={params.health || ""}
-              options={["Running", "Unknown", "Stale", "Degraded"]}
-              change={(health) => change({ health })}
-            />
-            <Filter
-              name="Traffic"
-              value={params.activity || ""}
-              options={["active", "stale", "unknown"]}
-              change={(activity) => change({ activity })}
-            />
-            <button
-              title="Select columns"
-              onClick={() => change({ action: "columns" })}
-            >
-              <Columns3 size={15} />
-              Columns
-            </button>
-            {Object.keys(params).length > 0 && (
-              <button className="ghost" onClick={() => go(page)}>
-                Reset
+          <button className="icon" aria-label="Refresh" onClick={reload}>
+            <RefreshCw size={16} />
+          </button>
+          <button
+            disabled={!items.length}
+            title="Export visible columns on this page"
+            onClick={() =>
+              download(
+                "endpoints.csv",
+                fileCSV([
+                  ["Hostname", ...visible.map((k) => columns[k])],
+                  ...items.map((e) => [
+                    e.hostname,
+                    ...visible.map((k) => e[k]),
+                  ]),
+                ]),
+              )
+            }
+          >
+            <Download size={16} />
+            Export page
+          </button>
+          {sensors && (
+            <button onClick={() => go("deployments")}>Deployments</button>
+          )}
+          {admin && !sensors && (
+            <>
+              <button
+                title="Manual configuration"
+                onClick={() => change({ action: "add" })}
+              >
+                Add endpoint
               </button>
-            )}
-          </div>
-          {!!selected.length && groups.data && (
-            <div className="inv-bulk row">
-              <strong>{selected.length} selected</strong>
-              <GroupSelect
-                groups={groups.data.items}
-                value={group}
-                change={setGroup}
+              <button className="primary" onClick={() => go("enrollment")}>
+                <Plus size={16} />
+                Enroll sensor
+              </button>
+            </>
+          )}
+        </Header>
+        <div className="stack">
+          {sensors && (
+            <div className="panel pad">
+              <Fields
+                values={{
+                  Running:
+                    "Windows reported a running service within 15 minutes.",
+                  Unknown:
+                    "No recent service report. Traffic alone cannot verify health.",
+                  Stale:
+                    "Managed check-in overdue or no traffic for 24 hours on a legacy host.",
+                  Degraded:
+                    "Review setup, service, inventory or ingestion errors.",
+                }}
+              />
+            </div>
+          )}
+          <section className="panel">
+            <div className="row inv-tools">
+              <SearchBar
+                value={params.q || ""}
+                search={(q) => change({ q })}
+                placeholder="Search endpoints"
+              />
+              <Filter
+                name="Groups"
+                value={params.group_id || ""}
+                options={(groups.data?.items || []).map((g) => [
+                  String(g.id),
+                  g.name,
+                ])}
+                change={(group_id) => change({ group_id })}
+              />
+              <Filter
+                name="Health states"
+                value={params.health || ""}
+                options={["Running", "Unknown", "Stale", "Degraded"]}
+                change={(health) => change({ health })}
+              />
+              <Filter
+                name="Traffic"
+                value={params.activity || ""}
+                options={["active", "stale", "unknown"]}
+                change={(activity) => change({ activity })}
               />
               <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await api("/endpoints", "PATCH", {
-                      ids: selected,
-                      group_id: numberOrNull(group),
-                    });
-                    clear();
-                    reload();
-                  })
-                }
+                title="Select columns"
+                onClick={() => change({ action: "columns" })}
               >
-                Apply group
+                <Columns3 size={15} />
+                Columns
               </button>
-              <button onClick={clear}>Cancel</button>
-              {warning}
+              {Object.keys(params).length > 0 && (
+                <button className="ghost" onClick={() => go(page)}>
+                  Reset
+                </button>
+              )}
             </div>
-          )}
-          {!data ? (
-            fallback
-          ) : !items.length ? (
-            <Empty>
-              {Object.keys(params).length
-                ? "No matching endpoints. Adjust your filters."
-                : "No endpoints yet. Add a Windows host to begin collecting telemetry."}
-            </Empty>
-          ) : (
-            <div className="table-wrap">
-              <table className="inv-table">
-                <thead>
-                  <tr>
-                    {admin && <th>{all(items)}</th>}
-                    <th>{order("hostname")}</th>
-                    {sensors && <th>Reason</th>}
-                    {visible.map((k) => (
-                      <th key={k}>{order(k)}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((e) => (
-                    <tr
-                      className="clickable"
-                      key={e.id}
-                      onClick={() => change({ id: String(e.id) })}
-                    >
-                      {admin && <td>{box(e)}</td>}
-                      <td>
-                        <button className="inv-link inv-white">
-                          <Monitor size={15} />
-                          {e.hostname}
-                        </button>
-                      </td>
-                      {sensors && (
-                        <td style={{ whiteSpace: "normal", minWidth: 220 }}>
-                          {e.reason}
-                        </td>
-                      )}
+            {!!selected.length && groups.data && (
+              <div className="inv-bulk row">
+                <strong>{selected.length} selected</strong>
+                <GroupSelect
+                  groups={groups.data.items}
+                  value={group}
+                  change={setGroup}
+                />
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await api("/endpoints", "PATCH", {
+                        ids: selected,
+                        group_id: numberOrNull(group),
+                      });
+                      clear();
+                      reload();
+                    })
+                  }
+                >
+                  Apply group
+                </button>
+                <button onClick={clear}>Cancel</button>
+                {warning}
+              </div>
+            )}
+            {!data ? (
+              fallback
+            ) : !items.length ? (
+              <Empty>
+                {Object.keys(params).length
+                  ? "No matching endpoints. Adjust your filters."
+                  : "No endpoints yet. Add a Windows host to begin collecting telemetry."}
+              </Empty>
+            ) : (
+              <div className="table-wrap">
+                <table className="inv-table">
+                  <thead>
+                    <tr>
+                      {admin && <th>{all(items)}</th>}
+                      <th className="host-sticky">{order("hostname")}</th>
+                      {sensors && <th>Reason</th>}
                       {visible.map((k) => (
-                        <td key={k}>{cell(e, k)}</td>
+                        <th key={k}>{order(k)}</th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {data && (
-            <Pager total={data.total} filters={params} change={change} />
-          )}
-        </section>
+                  </thead>
+                  <tbody>
+                    {items.map((e) => (
+                      <tr
+                        className="clickable"
+                        key={e.id}
+                        onClick={() => openHost(e, sensors ? "health" : "")}
+                      >
+                        {admin && <td>{box(e)}</td>}
+                        <td className="host-sticky">
+                          <button
+                            className="inv-link inv-white"
+                            title={e.hostname}
+                          >
+                            <Monitor size={15} />
+                            {e.hostname}
+                          </button>
+                        </td>
+                        {sensors && (
+                          <td style={{ whiteSpace: "normal", minWidth: 220 }}>
+                            {e.reason}
+                          </td>
+                        )}
+                        {visible.map((k) => (
+                          <td key={k}>{cell(e, k)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {data && (
+              <Pager total={data.total} filters={params} change={change} />
+            )}
+          </section>
+        </div>
       </div>
-      {action === "columns" && (
+      {id &&
+        (!endpoint.data ? (
+          <div className="stack">
+            <div>
+              <a href={back}>
+                ← Back to {sensors ? "sensor health" : "all endpoints"}
+              </a>
+            </div>
+            {/^\d+$/.test(id) ? (
+              endpoint.fallback
+            ) : (
+              <div className="error">Invalid endpoint ID</div>
+            )}
+          </div>
+        ) : (
+          <Device
+            key={id}
+            parent={props}
+            host={endpoint.data}
+            items={items}
+            back={back}
+          />
+        ))}
+      {!id && action === "columns" && (
         <Modal title="Visible columns" onClose={close}>
           <div className="inv-grid">
             {(Object.keys(columns) as Column[]).map((k) => (
@@ -998,53 +989,54 @@ function Inventory(props: Props) {
             ))}
           </div>
           <div className="actions">
+            <button onClick={() => setVisible(defaults)}>
+              Restore defaults
+            </button>
             <button className="primary" onClick={close}>
               Done
             </button>
           </div>
         </Modal>
       )}
-      {admin && (action === "add" || action === "rotate") ? (
-        <Modal
-          width={700}
-          title={id ? "Rotate endpoint credential" : "Add endpoint"}
-          onClose={close}
-        >
-          {!groups.data ? (
-            groups.fallback
-          ) : !policies.data ? (
-            policies.fallback
-          ) : id && !endpoint.data ? (
-            endpoint.fallback
-          ) : (
-            <Onboard
-              parent={props}
-              groups={groups.data.items}
-              policies={policies.data.items}
-              endpoint={endpoint.data}
-            />
-          )}
-        </Modal>
-      ) : (
-        id && (
+      {admin &&
+        ((action === "add" && !id) ||
+          (id &&
+            endpoint.data &&
+            (action === "rotate" || action === "edit"))) && (
           <Modal
-            width={840}
-            title={endpoint.data?.hostname || "Endpoint details"}
+            width={700}
+            key={action + id}
+            title={
+              action === "edit"
+                ? "Edit endpoint"
+                : id
+                  ? "Rotate endpoint credential"
+                  : "Add endpoint"
+            }
             onClose={close}
           >
-            {!endpoint.data ? (
-              endpoint.fallback
-            ) : (
-              <EndpointDetails
-                parent={props}
+            {!groups.data ? (
+              groups.fallback
+            ) : action !== "rotate" && !policies.data ? (
+              policies.fallback
+            ) : action === "edit" && endpoint.data ? (
+              <EditEndpoint
                 e={endpoint.data}
-                groups={groups.data?.items || []}
+                groups={groups.data.items}
                 policies={policies.data?.items || []}
+                close={close}
+                reload={reload}
+              />
+            ) : (
+              <Onboard
+                parent={props}
+                groups={groups.data.items}
+                policies={policies.data?.items || []}
+                endpoint={endpoint.data}
               />
             )}
           </Modal>
-        )
-      )}
+        )}
     </>
   );
 }
@@ -1232,170 +1224,227 @@ function Onboard({ parent, groups, policies, endpoint }: OnboardProps) {
   );
 }
 
-function EndpointDetails({
-  parent,
+function EditEndpoint({
   e,
   groups,
   policies,
+  close,
+  reload,
 }: {
-  parent: Props;
   e: Endpoint;
   groups: Group[];
   policies: Policy[];
+  close: () => void;
+  reload: () => void;
 }) {
-  const { go, change, admin, reload, refresh } = parent;
-  const [editing, setEditing] = useState(false);
   const [group, setGroup] = useState(String(e.group_id || ""));
   const [policy, setPolicy] = useState(String(e.policy_id || ""));
   const [tagList, setTagList] = useState(e.tags.join(", "));
   const [notes, setNotes] = useState(e.notes || "");
   const { run, busy, warning } = useMutation();
-  const endpoint = String(e.id);
+  const changes = {
+    ...(numberOrNull(group) !== e.group_id && {
+      group_id: numberOrNull(group),
+    }),
+    ...(numberOrNull(policy) !== e.policy_id && {
+      policy_id: numberOrNull(policy),
+    }),
+    ...(tagList !== e.tags.join(", ") && { tags: tags(tagList) }),
+    ...(notes !== (e.notes || "") && { notes }),
+  };
   return (
-    <div className="stack">
-      <div className="row">
-        <Badge value={e.health} />
-        {e.reason}
+    <form
+      className="stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(async () => {
+          await api("/endpoints", "PATCH", {
+            ids: [e.id],
+            ...changes,
+          });
+          close();
+          reload();
+        });
+      }}
+    >
+      <div className="inv-grid">
+        <label>
+          Host group
+          <GroupSelect value={group} groups={groups} change={setGroup} />
+        </label>
+        <PolicySelect value={policy} policies={policies} change={setPolicy} />
+        <label className="inv-wide">
+          Tags, comma separated
+          <input
+            value={tagList}
+            onChange={(event) => setTagList(event.target.value)}
+          />
+        </label>
+        <label className="inv-wide">
+          Administrative notes
+          <textarea
+            rows={3}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </label>
       </div>
-      <Fields
-        values={{
-          "Endpoint ID": e.id,
-          Created: when(e.created),
-          "Configured collection": e.mode,
-          Enrollment: e.setup || "Manual",
-          "Last check-in": when(e.checked),
-          "Last service state": e.service || "Unreported",
-          "Last rule sync": e.checked
-            ? e.managed
-              ? "Managed"
-              : "Inventory only"
-            : "Unreported",
-          "First receipt": when(e.first_seen),
-          "Latest receipt": when(e.last_seen),
-          "Last detection": when(e.last_alert),
-          "Last telemetry": when(e.last_event),
-          "IP address": e.ip,
-          OS: e.os,
-          Fibratus: e.version,
-          "Managed policy": (
-            <button
-              className="inv-link"
-              onClick={() => go("deployments", { id: endpoint })}
-            >
-              Deployment status ↗
-            </button>
-          ),
-        }}
-      />
-      <div className="row">
-        {parent.triage && (
-          <button onClick={() => go("investigations", { endpoint })}>
-            Start session
-          </button>
-        )}
-        <button onClick={() => go("workspace", { endpoint })}>
-          <GitBranch size={16} />
-          Investigate
+      {warning}
+      <div className="actions">
+        <button type="button" onClick={close}>
+          Cancel
         </button>
-        <button onClick={() => go("endpoint-rules", { endpoint })}>
-          Endpoint rules
-        </button>
-        <button onClick={() => go("telemetry", { endpoint })}>Telemetry</button>
-        <button onClick={() => go("live", { endpoint })}>Live activity</button>
-        <button onClick={() => go("alerts", { endpoint })}>
-          {e.alerts} detections
-        </button>
-        <button onClick={() => go("events", { endpoint })}>
-          {e.events} events
-        </button>
-        {admin && (
-          <button onClick={() => change({ action: "rotate" })}>
-            Rotate credential
-          </button>
-        )}
-      </div>
-      {editing ? (
-        <form
-          className="panel pad stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            run(async () => {
-              await api("/endpoints", "PATCH", {
-                ids: [e.id],
-                group_id: numberOrNull(group),
-                policy_id: numberOrNull(policy),
-                tags: tags(tagList),
-                notes,
-              });
-              reload();
-            });
-          }}
+        <button
+          disabled={busy || !Object.keys(changes).length}
+          className="primary"
         >
-          <div className="inv-grid">
-            <label>
-              Host group
-              <GroupSelect value={group} groups={groups} change={setGroup} />
-            </label>
-            <PolicySelect
-              value={policy}
-              policies={policies}
-              change={setPolicy}
-            />
-            <label className="inv-wide">
-              Tags, comma separated
-              <input
-                value={tagList}
-                onChange={(event) => setTagList(event.target.value)}
-              />
-            </label>
-            <label className="inv-wide">
-              Administrative notes
-              <textarea
-                rows={3}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            </label>
-          </div>
-          {warning}
-          <div className="actions">
-            <button type="button" onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-            <button disabled={busy} className="primary">
-              Save changes
-            </button>
-          </div>
-        </form>
+          Save changes
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const recordKeys = [
+  "q",
+  "id",
+  "since",
+  "until",
+  "process",
+  "technique",
+  "severity",
+  "assignee",
+  "category",
+  "status",
+  "offset",
+  "limit",
+];
+function Device({
+  parent,
+  host,
+  items,
+  back,
+}: {
+  parent: Props;
+  host: Host;
+  items: Endpoint[];
+  back: string;
+}) {
+  const { page, params, filters, go } = parent;
+  const tab = hostTab(params);
+  const endpoint = String(host.id);
+  const { id, action, ...list } = filters;
+  // Namespacing prevents record searches and pagination from replacing the inventory filters.
+  const read = (scope: string) =>
+    Object.fromEntries(
+      recordKeys.map((key) => [key, params.get(scope + "_" + key) || ""]),
+    );
+  const scoped = (scope: string, values: Filters) =>
+    Object.fromEntries(
+      Object.entries(values).map(([key, value]) => [scope + "_" + key, value]),
+    );
+  const current = {
+    ...list,
+    id: endpoint,
+    tab,
+    ...scoped("detections", read("detections")),
+    ...scoped("activity", read("activity")),
+  };
+  const link = (target: ReturnType<typeof hostTab>, neighbor?: number) =>
+    "#" +
+    page +
+    "?" +
+    query({
+      ...current,
+      id: neighbor ? String(neighbor) : endpoint,
+      tab: target,
+      activity_id: "",
+      detections_id: "",
+    });
+  const select = (values: Filters) =>
+    go(page, clean({ ...current, ...values }));
+  const recordFilters = clean(read(tab));
+  const change: Change = (values) => {
+    const reset = !Object.keys(values).every(
+      (key) => key === "id" || key === "offset",
+    );
+    select(scoped(tab, { ...(reset ? { offset: "" } : {}), ...values }));
+  };
+  const clear = () =>
+    select(scoped(tab, Object.fromEntries(recordKeys.map((key) => [key, ""]))));
+  return (
+    <HostPage
+      {...parent}
+      host={host}
+      items={items}
+      back={back}
+      link={link}
+      edit={() => select({ action: "edit" })}
+      rotate={() => select({ action: "rotate" })}
+    >
+      {tab === "overview" ? (
+        <Recent
+          parent={parent}
+          endpoint={endpoint}
+          open={(r) => select({ tab: "activity", activity_id: String(r.id) })}
+        />
       ) : (
-        <section className="panel pad stack">
-          <div className="toolbar">
-            <h3>Configured assignments</h3>
-            {admin && (
-              <button onClick={() => setEditing(true)}>Edit endpoint</button>
-            )}
-          </div>
-          <Fields
-            values={{
-              Group: e.group_name || "Ungrouped",
-              "Desired policy":
-                (e.policy_name || "Unassigned") +
-                (e.policy_id ? " (override)" : e.group_id ? " (group)" : ""),
-              Tags: e.tags.join(", ") || "None",
-              Notes: e.notes || "None",
+        (tab === "detections" || tab === "activity") && (
+          <Records
+            key={tab}
+            {...parent}
+            page={tab === "detections" ? "alerts" : "telemetry"}
+            filters={{ ...recordFilters, endpoint_id: endpoint }}
+            change={change}
+            scopedClear={clear}
+            go={(route, values) => {
+              const target =
+                route === "endpoints"
+                  ? "overview"
+                  : route === "endpoint-rules"
+                    ? "rules"
+                    : route === "telemetry"
+                      ? "activity"
+                      : route === "alerts"
+                        ? "detections"
+                        : null;
+              if (
+                target &&
+                (values?.endpoint === endpoint ||
+                  (route === "endpoints" && values?.id === endpoint))
+              ) {
+                location.hash = link(target);
+              } else go(route, values);
             }}
           />
-        </section>
+        )
       )}
-      <h3>Recent activity</h3>
-      <Timeline
-        parent={parent}
-        endpoint={endpoint}
-        refresh={refresh}
-        limit={5}
-      />
-    </div>
+    </HostPage>
   );
+}
+
+function Recent({
+  parent,
+  endpoint,
+  open,
+}: {
+  parent: Props;
+  endpoint: string;
+  open: (item: RecordItem) => void;
+}) {
+  const result = useQuery<Results<RecordItem>>(
+    "/telemetry?endpoint_id=" + endpoint + "&limit=5",
+    parent.refresh,
+  );
+  if (!result.data) return result.fallback;
+  if (!result.data.items.length)
+    return (
+      <Empty>
+        No activity received yet. Check Sensor health for the latest service
+        report.
+      </Empty>
+    );
+  return <ActivityList items={result.data.items} go={parent.go} open={open} />;
 }
 
 function Timeline({
@@ -1422,9 +1471,11 @@ function Timeline({
 function ActivityList({
   items,
   go,
+  open,
 }: {
   items: RecordItem[];
   go: PageProps["go"];
+  open?: (r: RecordItem) => void;
 }) {
   if (!items.length)
     return <Empty>No activity available for this selection.</Empty>;
@@ -1440,7 +1491,9 @@ function ActivityList({
                 <button
                   className="inv-link inv-white"
                   onClick={() =>
-                    go(alert ? "alerts" : "events", { id: String(r.id) })
+                    open
+                      ? open(r)
+                      : go(alert ? "alerts" : "events", { id: String(r.id) })
                   }
                 >
                   {r.name}
@@ -1450,7 +1503,7 @@ function ActivityList({
               </div>
               <p className="small muted">
                 {[
-                  r.hostname,
+                  !open && r.hostname,
                   r.parent && r.process
                     ? r.parent + " → " + r.process
                     : r.process,
@@ -1483,7 +1536,8 @@ const categories = [
   "unknown",
 ];
 type Saved = { name: string; filters: Filters };
-function Records(parent: Props) {
+function Records(parent: Props & { scopedClear?: () => void }) {
+  const scoped = !!parent.scopedClear;
   const { page, user, demo, go, change, filters, refresh, reload, triage } =
     parent;
   const { id, action, view, ...params } = filters;
@@ -1504,7 +1558,7 @@ function Records(parent: Props) {
     refresh,
   );
   const endpoints = useQuery<Results<Endpoint>>(
-    "/endpoints?limit=500&sort=hostname&order=asc",
+    scoped ? "" : "/endpoints?limit=500&sort=hostname&order=asc",
     refresh,
   );
   const users = useQuery<
@@ -1538,7 +1592,8 @@ function Records(parent: Props) {
   }
   const [showMore, setShowMore] = useState(false);
   const chips = Object.entries(params).filter(
-    ([k]) => !["limit", "offset"].includes(k),
+    ([k]) =>
+      !["limit", "offset"].includes(k) && !(scoped && k === "endpoint_id"),
   );
   const title = telemetry
     ? "Telemetry"
@@ -1554,29 +1609,34 @@ function Records(parent: Props) {
       : alerts
         ? "Review matched events, assign ownership and track triage."
         : "Search retained telemetry, inspect source JSON and pivot to related activity.";
+  const exportPage = (
+    <button
+      disabled={!combined.length}
+      onClick={() =>
+        download(page + ".json", JSON.stringify(combined, null, 2))
+      }
+    >
+      <Download size={15} />
+      Export page
+    </button>
+  );
   return (
     <>
-      <Header title={title} subtitle={subtitle}>
-        <button className="icon" aria-label="Refresh" onClick={reload}>
-          <RefreshCw size={16} />
-        </button>
-        <button onClick={() => change({ action: "save" })}>
-          <Bookmark size={15} />
-          Saved searches
-        </button>
-        <button
-          disabled={!combined.length}
-          onClick={() =>
-            download(page + ".json", JSON.stringify(combined, null, 2))
-          }
-        >
-          <Download size={15} />
-          Export page
-        </button>
-      </Header>
+      {!scoped && (
+        <Header title={title} subtitle={subtitle}>
+          <button className="icon" aria-label="Refresh" onClick={reload}>
+            <RefreshCw size={16} />
+          </button>
+          <button onClick={() => change({ action: "save" })}>
+            <Bookmark size={15} />
+            Saved searches
+          </button>
+          {exportPage}
+        </Header>
+      )}
       <section className="panel">
         <div className="stack inv-tools">
-          {telemetry && (
+          {telemetry && !scoped && (
             <div className="toolbar">
               <div>
                 <strong>Local HTTP receiver</strong>
@@ -1595,15 +1655,17 @@ function Records(parent: Props) {
               search={(q) => change({ q })}
               placeholder="Search names, processes, indicators…"
             />
-            <Filter
-              name="Endpoints"
-              value={params.endpoint_id || ""}
-              change={(endpoint_id) => change({ endpoint_id })}
-              options={(endpoints.data?.items || []).map((e) => [
-                String(e.id),
-                e.hostname,
-              ])}
-            />
+            {!scoped && (
+              <Filter
+                name="Endpoints"
+                value={params.endpoint_id || ""}
+                change={(endpoint_id) => change({ endpoint_id })}
+                options={(endpoints.data?.items || []).map((e) => [
+                  String(e.id),
+                  e.hostname,
+                ])}
+              />
+            )}
             {alerts ? (
               <>
                 <Filter
@@ -1636,6 +1698,7 @@ function Records(parent: Props) {
               <ListFilter size={16} />
               Filters
             </button>
+            {scoped && exportPage}
           </div>
           {showMore && (
             <form
@@ -1712,7 +1775,10 @@ function Records(parent: Props) {
                   <X size={13} />
                 </button>
               ))}
-              <button className="ghost" onClick={() => go(page)}>
+              <button
+                className="ghost"
+                onClick={parent.scopedClear ?? (() => go(page))}
+              >
                 Clear all
               </button>
             </div>
@@ -1798,7 +1864,7 @@ function Records(parent: Props) {
                       {alerts && <th>Severity</th>}
                       <th>{alerts ? "Detection" : "Event"}</th>
                       {!alerts && <th>Category</th>}
-                      <th>Endpoint</th>
+                      {!scoped && <th>Endpoint</th>}
                       {alerts && (
                         <>
                           <th>Status</th>
@@ -1839,17 +1905,19 @@ function Records(parent: Props) {
                             <Badge value={r.category} />
                           </td>
                         )}
-                        <td>
-                          <button
-                            className="inv-link"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              go("endpoints", { id: String(r.endpoint_id) });
-                            }}
-                          >
-                            {r.hostname}
-                          </button>
-                        </td>
+                        {!scoped && (
+                          <td>
+                            <button
+                              className="inv-link"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                go("endpoints", { id: String(r.endpoint_id) });
+                              }}
+                            >
+                              {r.hostname}
+                            </button>
+                          </td>
+                        )}
                         {alerts && (
                           <>
                             <td>
@@ -1949,14 +2017,25 @@ function Records(parent: Props) {
       )}
       {id && (
         <Modal
-          title={(alerts ? "Detection" : "Event") + " #" + id}
+          title={
+            (alerts || detail.data?.category === "alert"
+              ? "Detection"
+              : "Event") +
+            " #" +
+            id
+          }
           width={860}
           onClose={() => change({ id: "" })}
         >
           {!detail.data ? (
             detail.fallback
+          ) : scoped &&
+            (String(detail.data.endpoint_id) !== params.endpoint_id ||
+              (alerts && detail.data.category !== "alert")) ? (
+            <Empty>This record is outside the selected view.</Empty>
           ) : (
             <RecordDetails
+              key={detail.data.id}
               r={detail.data}
               parent={parent}
               analysts={analysts}

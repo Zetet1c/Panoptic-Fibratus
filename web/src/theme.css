@@ -466,20 +466,29 @@ dialog::backdrop,
 }
 .side nav {
   overflow: auto;
+  overscroll-behavior: contain;
   flex: 1;
-  padding: 0 11px 16px;
+  padding: 5px 11px 16px;
   scrollbar-width: thin;
 }
 .nav-group h3 {
-  margin: 21px 12px 7px;
+  margin-top: 12px;
+}
+.nav-group h3 button {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 29px;
+  padding: 4px 11px;
   font-size: 10px;
   letter-spacing: 1.1px;
   text-transform: uppercase;
-  color: #838699;
   font-weight: 620;
 }
-.nav-group:first-child h3 {
-  margin-top: 13px;
+.nav-group button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.nav-group:has([aria-expanded="false"]) a:not([aria-current]) {
+  display: none;
 }
 .nav-group a {
   display: flex;
@@ -487,7 +496,7 @@ dialog::backdrop,
   gap: 11px;
   border-radius: 7px;
   padding: 0 12px;
-  height: 35px;
+  height: 33px;
   color: #b9bbcb;
   font-size: 12.5px;
   font-weight: 480;
@@ -500,6 +509,7 @@ dialog::backdrop,
 .nav-group a[aria-current] {
   color: #c1adff;
   background: #8262ea29;
+  box-shadow: inset 3px 0 var(--accent);
   font-weight: 590;
 }
 .nav-group a .lucide {
@@ -576,6 +586,9 @@ button.account {
 }
 .crumb-title {
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .top-right {
   margin-left: auto;
@@ -612,13 +625,29 @@ button.account {
 }
 .command {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
   overflow: auto;
-  max-height: 50dvh;
+  overscroll-behavior: contain;
+  max-height: min(45dvh, 365px);
 }
 .command button {
   justify-content: flex-start;
   overflow-wrap: anywhere;
   text-align: left;
+  color: #d6d7e2;
+}
+.command small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.command button[aria-selected="true"] {
+  color: var(--text);
+  background: #8262ea29;
+  border-color: #8262ea66;
+}
+.command [aria-selected="true"] svg {
+  color: var(--accent);
 }
 button.mobile-menu {
   display: none;
@@ -642,10 +671,13 @@ button.mobile-menu {
     margin-top: 8px;
     border-top: 1px solid var(--border);
   }
+  .compact .nav-group:has([aria-expanded="false"]) a {
+    display: flex;
+  }
 }
 @media (max-height: 850px) {
   .nav-group h3 {
-    margin-top: 14px;
+    margin-top: 6px;
   }
   .nav-group a {
     height: 31px;
@@ -680,6 +712,13 @@ button.mobile-menu {
   }
   .show-nav .side {
     display: flex;
+  }
+  body:has(.show-nav) {
+    overflow: hidden;
+  }
+  .nav-group a,
+  .nav-group h3 button {
+    min-height: 40px;
   }
   .scrim,
   .scrim:hover:not(:disabled) {
