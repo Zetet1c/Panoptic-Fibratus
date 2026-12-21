@@ -21,6 +21,7 @@ def inventory():
     return f"""select h.id,h.hostname,h.created,h.group_id,h.policy_id,h.mode,h.first_seen,h.last_seen,h.last_alert,h.last_event,
         h.ip,h.os,h.version,h.notes,h.tags,s.checked,s.service,s.error as check_error,s.managed,
         r.status as setup,r.error as setup_error,
+        p.id effective_policy_id,p.published_version policy_version,
         (select reason from failures where endpoint_id=h.id order by id desc limit 1) last_issue,g.name group_name,p.name policy_name,
         case when last_seen is null then 'unknown' when last_seen<'{cutoff}' then 'stale' else 'active' end activity,
         case when last_failure>='{cutoff}' and (last_seen is null or last_failure>last_seen) then 'Degraded'
@@ -69,7 +70,7 @@ def endpoints(
     return page.run(
         conn,
         inventory(),
-        "hostname created first_seen last_seen alerts events health group_name policy_name mode",
+        "hostname created first_seen last_seen checked alerts events health group_name policy_name mode",
         "hostname group_name policy_name tags notes ip",
         {"group_id": group_id, "health": health, "activity": activity},
         "created",
@@ -82,7 +83,22 @@ def host(eid: int, conn: DB, user: SignedIn):
     row = conn.execute(inventory() + " where h.id=?", (eid,)).fetchone()
     if not row:
         raise HTTPException(404, "Unknown endpoint")
-    return endpoint(row)
+    # The enrollment grant freezes a revision. Even its name may have changed since.
+    snapshot = conn.execute(
+        """select t.policy_id enrollment_policy_id,t.policy_version enrollment_policy_version,
+        json_extract(r.document,'$.name') enrollment_policy_name
+        from enrollments e join enrollment_tokens t on t.id=e.token_id
+        left join revisions r on r.kind='policies' and r.item_id=t.policy_id
+        and r.version=t.policy_version where e.endpoint_id=?""",
+        (eid,),
+    ).fetchone()
+    return endpoint(row) | (
+        dict(snapshot)
+        if snapshot
+        else dict(
+            enrollment_policy_id=None, enrollment_policy_version=None, enrollment_policy_name=None
+        )
+    )
 
 
 @router.get("/groups")
