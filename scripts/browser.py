@@ -149,17 +149,23 @@ def endpoint_management(page, url):
         sidebar.get_by_role("link", name="All endpoints").click()
 
     other = "win12.lab.example"
-    assert page.request.post(
-        url + "/api/v1/endpoints", data={"hostname": other, "origin": "https://panoptic.example"}
-    ).ok
+    outside_search = "other.lab.example"
+    for name in (other, outside_search):
+        assert page.request.post(
+            url + "/api/v1/endpoints", data={"hostname": name, "origin": "https://panoptic.example"}
+        ).ok
     inventory()
     click("Columns")
     dialog.get_by_role("checkbox", name="IP address").check()
     click("Done")
+    expect(dialog).not_to_be_visible()
+    excluded = page.get_by_role("button", name=outside_search, exact=True)
+    expect(excluded).to_be_visible()
     search = page.get_by_role("searchbox", name="Search endpoints")
     search.fill("win1")
     search.press("Enter")
     click("Hostname")
+    expect(excluded).to_have_count(0)
     expect(page.get_by_role("columnheader", name="IP address")).to_be_visible()
     click(HOST)
     expect(main.get_by_role("heading", level=1)).to_have_text(HOST)
@@ -200,6 +206,7 @@ def endpoint_management(page, url):
     expect(main.get_by_text("Telemetry received", exact=True)).to_be_visible()
     main.get_by_role("link", name="Back to all endpoints").click()
     expect(search).to_have_value("win1")
+    expect(excluded).to_have_count(0)
     assert "sort=hostname" in page.url and "order=asc" in page.url
     click("Investigation")
     page.reload()

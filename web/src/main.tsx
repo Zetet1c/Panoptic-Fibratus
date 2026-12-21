@@ -449,6 +449,10 @@ function Console({
   const go: PageProps["go"] = (name, params) => {
     setOverlay("");
     location.hash = name + (params ? "?" + new URLSearchParams(params) : "");
+    // Apply list controls in the current input event. A quick sort can run
+    // before hashchange and otherwise replace a just-submitted search.
+    if (inventory && name === page && !id && !params?.id)
+      setHash(location.hash);
   };
   useEffect(() => {
     const navigate = () => {
