@@ -133,6 +133,100 @@ def ingest(url, config):
         assert json.load(response)["accepted"] == 1
 
 
+def endpoint_management(page, url):
+    sidebar = page.get_by_role("navigation", name="Console")
+    views = page.get_by_role("navigation", name="Endpoint views")
+    dialog = page.get_by_role("dialog")
+    main = page.get_by_role("main")
+
+    def click(name):
+        page.get_by_role("button", name=name, exact=True).click()
+
+    def tab(label):
+        views.get_by_role("link", name=label).click()
+
+    def inventory():
+        sidebar.get_by_role("link", name="All endpoints").click()
+
+    other = "win12.lab.example"
+    assert page.request.post(
+        url + "/api/v1/endpoints", data={"hostname": other, "origin": "https://panoptic.example"}
+    ).ok
+    inventory()
+    click("Columns")
+    dialog.get_by_role("checkbox", name="IP address").check()
+    click("Done")
+    search = page.get_by_role("searchbox", name="Search endpoints")
+    search.fill("win1")
+    search.press("Enter")
+    click("Hostname")
+    expect(page.get_by_role("columnheader", name="IP address")).to_be_visible()
+    click(HOST)
+    expect(main.get_by_role("heading", level=1)).to_have_text(HOST)
+    expect(main.get_by_text("Recent activity", exact=True)).to_be_visible()
+    click(RULE)
+    expect(dialog).to_contain_text("notepad.exe")
+    click("Close")
+    tab("Detections")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    expect(page.get_by_role("combobox", name="Endpoints")).to_have_count(0)
+    page.get_by_label("Severities", exact=True).select_option("low")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    click("Next endpoint")
+    expect(main.get_by_role("heading", level=1)).to_have_text(other)
+    expect(main.get_by_text("No matches.", exact=False)).to_be_visible()
+    click("Clear all")
+    expect(main.get_by_text("No detections received.", exact=False)).to_be_visible()
+    click("Previous endpoint")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    tab("Activity")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    tab("Detection rules")
+    expect(page.get_by_role("combobox", name="Target")).to_have_count(0)
+    page.get_by_label("Rule filter").select_option("Custom")
+    expect(page.get_by_role("table")).to_contain_text(RULE)
+    tab("Policies")
+    expect(main.get_by_role("link", name=POLICY + " · v2")).to_be_visible()
+    click("Edit assignment")
+    dialog.get_by_label("Administrative notes").fill("Review the device")
+    click("Save changes")
+    expect(dialog).not_to_be_visible()
+    tab("Overview")
+    expect(main.get_by_text("Review the device")).to_be_visible()
+    tab("Sensor health")
+    expect(main.get_by_role("heading", name="Service and check-ins")).to_be_visible()
+    tab("History")
+    expect(main.get_by_text("Endpoint updated", exact=True).first).to_be_visible()
+    expect(main.get_by_text("Telemetry received", exact=True)).to_be_visible()
+    main.get_by_role("link", name="Back to all endpoints").click()
+    expect(search).to_have_value("win1")
+    assert "sort=hostname" in page.url and "order=asc" in page.url
+    click("Investigation")
+    page.reload()
+    expect(sidebar.get_by_role("button", name="Investigation", exact=True)).to_have_attribute(
+        "aria-expanded", "false"
+    )
+    expect(page.get_by_role("columnheader", name="IP address")).to_be_visible()
+    click("Investigation")
+    page.keyboard.press("Control+k")
+    cmd = dialog.get_by_role("combobox", name="Search")
+    cmd.fill(HOST)
+    expect(dialog.get_by_role("option", name=HOST, exact=True)).to_have_attribute(
+        "aria-selected", "true"
+    )
+    cmd.press("Enter")
+    expect(main.get_by_role("heading", level=1)).to_have_text(HOST)
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(views).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    click("Open navigation")
+    sidebar.get_by_role("link", name="Sensor health").click()
+    click(HOST)
+    expect(main.get_by_role("heading", name="Service and check-ins")).to_be_visible()
+    page.set_viewport_size({"width": 1280, "height": 800})
+    print("Device views, filter isolation, mobile navigation and keyboard host search passed.")
+
+
 def exercise(page, url, data):
     def click(name):
         page.get_by_role("button", name=name, exact=True).click()
@@ -278,6 +372,7 @@ def exercise(page, url, data):
             {"latest": "Follow latest", "pin": "Pinned", "clear": "Delivery disabled"}[action]
         )
     print("Live record review, follow, pin and clear requests passed.")
+    endpoint_management(page, url)
     page.goto(url + "/api/docs")
     expect(page.locator(".opblock-summary-path").first).to_be_visible(timeout=12000)
     expect(page.get_by_text("/api/v1/alerts", exact=True).first).to_be_visible()

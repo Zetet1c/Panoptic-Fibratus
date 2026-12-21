@@ -34,7 +34,14 @@ type Report = { items: Rule[]; sensors: Sensor[] };
 type Option = { id: number; name: string };
 type Change = { rule: Rule; enabled: boolean | null };
 
-export default function EndpointRules({ user, params, go, demo }: PageProps) {
+export default function EndpointRules({
+  user,
+  params,
+  go,
+  demo,
+  deviceMode,
+}: PageProps & { deviceMode?: string }) {
+  const embedded = !!deviceMode;
   const group = params.get("group"),
     host = params.get("endpoint");
   const scope = group ? "group" : "host",
@@ -62,8 +69,10 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
     setError("");
     setChange(undefined);
     Promise.all([
-      api("/groups"),
-      api("/endpoints?limit=500&sort=hostname&order=asc"),
+      embedded ? { items: [] } : api("/groups"),
+      embedded
+        ? { items: [] }
+        : api("/endpoints?limit=500&sort=hostname&order=asc"),
       api("/endpoint-rules?scope=" + scope + "&target=" + target),
     ])
       .then(([g, h, r]) => {
@@ -84,7 +93,7 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
     return () => {
       live = false;
     };
-  }, [scope, target, refresh]);
+  }, [scope, target, refresh, embedded]);
   const sensors = report?.sensors || [],
     known = sensors.filter((s) => s.known).length,
     managed = sensors.filter((s) => s.managed).length;
@@ -133,56 +142,60 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
   };
   return (
     <>
-      <Header
-        title="Endpoint rules"
-        subtitle="Review Fibratus 3.1.1 defaults and published custom IOAs by host or group."
-      >
-        <button
-          aria-label="Refresh rules"
-          onClick={() => setRefresh((n) => n + 1)}
+      {!embedded && (
+        <Header
+          title="Endpoint rules"
+          subtitle="Review Fibratus 3.1.1 defaults and published custom IOAs by host or group."
         >
-          <RefreshCw size={15} />
-        </button>
-        <button onClick={() => go("rules")}>Custom rule library</button>
-        {host && (
-          <button onClick={() => go("telemetry", { endpoint: host })}>
-            Telemetry
+          <button
+            aria-label="Refresh rules"
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            <RefreshCw size={15} />
           </button>
-        )}
-      </Header>
+          <button onClick={() => go("rules")}>Custom rule library</button>
+          {host && (
+            <button onClick={() => go("telemetry", { endpoint: host })}>
+              Telemetry
+            </button>
+          )}
+        </Header>
+      )}
       <div className="stack scoped">
         <section className="panel pad stack">
           <div className="toolbar">
-            <label>
-              Target
-              <select
-                value={
-                  group ? "group/" + group : host ? "endpoint/" + host : ""
-                }
-                onChange={(e) => choose(e.target.value)}
-              >
-                <option value="">Browse catalog</option>
-                <optgroup label="Host groups">
-                  {options.groups.map((g) => (
-                    <option value={"group/" + g.id} key={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Endpoints">
-                  {options.hosts.map((h) => (
-                    <option value={"endpoint/" + h.id} key={h.id}>
-                      {h.name}
-                    </option>
-                  ))}
-                  {host &&
-                    label &&
-                    !options.hosts.some((h) => h.id === target) && (
-                      <option value={"endpoint/" + host}>{label}</option>
-                    )}
-                </optgroup>
-              </select>
-            </label>
+            {!embedded && (
+              <label>
+                Target
+                <select
+                  value={
+                    group ? "group/" + group : host ? "endpoint/" + host : ""
+                  }
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  <option value="">Browse catalog</option>
+                  <optgroup label="Host groups">
+                    {options.groups.map((g) => (
+                      <option value={"group/" + g.id} key={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Endpoints">
+                    {options.hosts.map((h) => (
+                      <option value={"endpoint/" + h.id} key={h.id}>
+                        {h.name}
+                      </option>
+                    ))}
+                    {host &&
+                      label &&
+                      !options.hosts.some((h) => h.id === target) && (
+                        <option value={"endpoint/" + host}>{label}</option>
+                      )}
+                  </optgroup>
+                </select>
+              </label>
+            )}
             <div className="row scope-stats">
               <span>
                 <strong>
@@ -200,17 +213,28 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                 <>
                   <span>
                     <strong>
-                      {known}/{sensors.length}
+                      {embedded
+                        ? known
+                          ? items.filter((r) => r.observed).length
+                          : "—"
+                        : known + "/" + sensors.length}
                     </strong>{" "}
-                    Reported
+                    {embedded ? "Reported on" : "Reported"}
                   </span>
                   <span>
-                    <strong>{items.filter((r) => r.pending).length}</strong>{" "}
+                    <strong>
+                      {embedded && !known
+                        ? "—"
+                        : items.filter((r) => r.pending).length}
+                    </strong>{" "}
                     Pending rules
                   </span>
                 </>
               )}
             </div>
+            {embedded && (
+              <button onClick={() => go("rules")}>Custom rule library</button>
+            )}
           </div>
           {!target ? (
             <p className="muted">
@@ -222,11 +246,21 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
             <>
               <div className="toolbar">
                 <div>
-                  <strong>{label}</strong> · {managed} managed ·{" "}
-                  {sensors.length - known} without inventory
+                  {embedded ? (
+                    <strong>
+                      {known
+                        ? "Last inventory · " + when(sensors[0].checked)
+                        : "No rule inventory received"}
+                    </strong>
+                  ) : (
+                    <>
+                      <strong>{label}</strong> · {managed} managed ·{" "}
+                      {sensors.length - known} without inventory
+                    </>
+                  )}
                   <p className="muted">
                     Host overrides take priority over group settings. Reported
-                    counts reflect the last configuration on disk. Runtime
+                    settings reflect the last configuration on disk. Runtime
                     execution is unverified.
                   </p>
                 </div>
@@ -234,7 +268,10 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                   Setup guide ↗
                 </a>
               </div>
-              {sensors.length > 0 && (
+              {embedded && sensors[0]?.error && (
+                <p className="error">Check failed · {sensors[0].error}</p>
+              )}
+              {!embedded && sensors.length > 0 && (
                 <details open={scope === "host"}>
                   <summary>Service and rule reports</summary>
                   <div className="table-wrap">
@@ -275,11 +312,18 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                   </div>
                 </details>
               )}
-              {!managed && (
+              {deviceMode === "raw" ? (
                 <p className="muted">
-                  Changes wait for managed check-in. Choose managed rules during
-                  enrollment or adopt an existing detection host.
+                  Raw forwarding disables local detection. These desired
+                  settings cannot take effect in raw mode.
                 </p>
+              ) : (
+                !managed && (
+                  <p className="muted">
+                    Changes wait for managed check-in. Choose managed rules
+                    during enrollment or adopt an existing detection host.
+                  </p>
+                )
               )}
             </>
           )}
@@ -299,7 +343,9 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                 onChange={(e) => setSearch(e.target.value)}
               />
               <div className="row">
-                <span className="muted">{matches.length} rules</span>
+                <span className="muted">
+                  {matches.length} {matches.length === 1 ? "rule" : "rules"}
+                </span>
                 <select
                   aria-label="Rule filter"
                   value={filter}
@@ -319,7 +365,18 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
               </div>
             </div>
             {!matches.length ? (
-              <Empty>No rules match this view.</Empty>
+              <Empty>
+                No rules match this view.{" "}
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    setFilter("All rules");
+                    setSearch("");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </Empty>
             ) : (
               <div className="table-wrap">
                 <table>
@@ -327,9 +384,9 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                     <tr>
                       <th>Detection</th>
                       <th>Source</th>
-                      <th>Desired on</th>
-                      <th>Reported on</th>
-                      <th>Scope setting</th>
+                      <th>{embedded ? "Desired" : "Desired on"}</th>
+                      <th>{embedded ? "Reported" : "Reported on"}</th>
+                      <th>{embedded ? "Host setting" : "Scope setting"}</th>
                       {admin && target > 0 && <th>Change</th>}
                     </tr>
                   </thead>
@@ -354,16 +411,28 @@ export default function EndpointRules({ user, params, go, demo }: PageProps) {
                             {r.revision ? " v" + r.revision : ""}
                           </td>
                           <td>
-                            {sensors.length
-                              ? r.desired + "/" + sensors.length
-                              : built
-                                ? "On by default"
-                                : "By assignment"}
+                            {embedded
+                              ? r.desired
+                                ? "On"
+                                : "Off"
+                              : sensors.length
+                                ? r.desired + "/" + sensors.length
+                                : built
+                                  ? "On by default"
+                                  : "By assignment"}
                           </td>
                           <td>
-                            {known ? r.observed + "/" + known : "Unknown"}
+                            {!known
+                              ? "Unknown"
+                              : embedded
+                                ? r.observed
+                                  ? "On"
+                                  : "Off"
+                                : r.observed + "/" + known}
                             {r.pending > 0 && (
-                              <div className="pending">{r.pending} pending</div>
+                              <div className="pending">
+                                {embedded ? "Pending" : r.pending + " pending"}
+                              </div>
                             )}
                           </td>
                           <td>

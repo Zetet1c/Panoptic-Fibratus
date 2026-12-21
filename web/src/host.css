@@ -1,0 +1,246 @@
+.host-page {
+  gap: 20px;
+}
+.host-page a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.host-page .host-location {
+  min-height: 32px;
+}
+.host-location > a {
+  color: var(--muted);
+}
+.host-location > a:hover {
+  color: var(--accent);
+}
+.host-location .row {
+  gap: 6px;
+}
+.host-location .row span {
+  margin-right: 6px;
+}
+.host-header {
+  gap: 16px;
+}
+.host-identity {
+  gap: 14px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.host-identity > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.host-name {
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.host-name h1 {
+  overflow-wrap: anywhere;
+}
+.host-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: #7044dc20;
+  border: 1px solid #b59cff38;
+  border-radius: 12px;
+}
+.host-tabs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  row-gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+.host-tabs a {
+  padding: 10px 1px;
+  font-weight: 550;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.host-tabs a:hover {
+  color: var(--text);
+}
+.host-tabs a[aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.host-tabs span {
+  background: var(--raised);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+.host-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.host-page .host-summary a {
+  align-items: start;
+  flex-direction: column;
+  gap: 4px;
+  padding: 17px 20px;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-right: 1px solid var(--border);
+}
+.host-page .host-summary a:last-child {
+  border: 0;
+}
+.host-summary a:hover {
+  background: var(--raised);
+}
+.host-summary a:focus-visible {
+  outline-offset: -3px;
+}
+.host-summary span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.host-summary svg {
+  color: var(--accent);
+}
+.host-summary strong {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  max-width: 100%;
+}
+.host-summary small {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 100%;
+}
+.host-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.host-page .inv-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.host-page .inv-fields dd a {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+.host-page .inv-fields dt {
+  font-size: 10.5px;
+}
+.host-tags span {
+  background: var(--raised);
+  padding: 3px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.host-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.host-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.host-history li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+.host-history time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.host-history li > div {
+  display: flex;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.host-history svg {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.b-running {
+  color: var(--green);
+}
+@media (max-width: 1150px) {
+  .host-page .host-summary a {
+    padding: 14px;
+  }
+  .host-summary strong {
+    font-size: 15px;
+  }
+  .host-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 980px) {
+  .host-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .host-page .host-summary a:nth-child(2) {
+    border-right: none;
+  }
+  .host-page .host-summary a:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .host-tabs {
+    column-gap: 15px;
+  }
+}
+@media (max-width: 560px) {
+  .host-icon {
+    display: none;
+  }
+  .host-tabs a {
+    font-size: 12px;
+    padding: 8px 0;
+  }
+  .host-history li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .host-summary strong {
+    font-size: 14px;
+  }
+  .host-page .host-summary a {
+    padding: 12px;
+  }
+  .host-header .row {
+    gap: 6px;
+  }
+  .host-name h1 {
+    font-size: 20px;
+  }
+}
+/* Keep the device identity in view as operators scroll through optional columns. */
+.inv-table .host-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.inv-table td.host-sticky {
+  background: var(--panel);
+}
+.inv-table tr:hover td.host-sticky {
+  background: #1c1d26;
+}
+.host-sticky .inv-white {
+  max-width: min(270px, 40vw);
+}
