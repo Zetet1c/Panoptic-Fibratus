@@ -30,12 +30,12 @@ Use the physical DNS name including the computer's primary DNS suffix if present
 
 ## 3. Apply and confirm
 
-Follow [Windows sensor setup](FIBRATUS_SETUP.md) for installation, certificate trust, safe merge, native validation and the benign test. Open **Verify connection** after triggering the test. It checks for a new authenticated batch since the dialog opened. If you closed the dialog, reopen the host under **All endpoints** and inspect **Last seen** and **Last detection** or **Last telemetry**. Check the **Detection feed** or **Event explorer** for the actual evidence.
+Follow [Windows sensor setup](FIBRATUS_SETUP.md) for installation, certificate trust, safe merge, native validation and the benign test. Open **Verify connection** after triggering the test. It checks for a new authenticated batch since the dialog opened. If you closed the dialog, reopen the host under **All endpoints** and inspect **Sensor health → Latest receipt**, **Last detection** and **Last raw event**. Check the **Detection feed** or **Event explorer** for the actual evidence.
 
 Recent traffic confirms a successful submission. It cannot establish sensor health or which policy is installed. A quiet detection host may have nothing to forward. See [Sensor health](SENSOR_HEALTH.md).
 
 ## Rotate a credential
 
-Open **All endpoints**, select the host and choose **Rotate credential**. Verify the HTTPS address first. Completing rotation invalidates the previous password immediately. Download the new fragment, apply it in a maintenance window and confirm new traffic. If the original is lost, rotate again. To cut off a compromised enrollment, rotate and withhold the replacement until the host is trusted again. Previous backups can contain invalidated credentials.
+Open **All endpoints**, select the host and choose **Sensor health → Rotate credential**. Verify the HTTPS address first. Completing rotation invalidates the previous password immediately. Download the new fragment, apply it in a maintenance window and confirm new traffic. If the original is lost, rotate again. To cut off a compromised enrollment, rotate and withhold the replacement until the host is trusted again. Previous backups can contain invalidated credentials.
 
 Rotation preserves the deployment selection and resets the last management report and offers. Verify a fresh report with the replacement credential. A disconnected sensor can still load its local cache. [Clear or archive the cache](DEPLOYMENTS.md#recover-or-turn-off-delivery) before reusing an enrollment.

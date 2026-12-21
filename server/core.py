@@ -14,7 +14,7 @@ from threading import Lock
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import APIKeyCookie, HTTPBearer
 
-VERSION = "0.2.0-rc.2"
+VERSION = "0.2.0-rc.3"
 ROOT = Path(__file__).resolve().parents[1]
 
 

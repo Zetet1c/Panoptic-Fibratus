@@ -3,7 +3,7 @@
 Use an Ubuntu VM with Docker Engine 28+ and Docker Compose v2. See [Installation](INSTALLATION.md) for a clean VM, private HTTPS and Windows certificate trust.
 
 ```sh
-git clone --branch v0.2.0-rc.2 https://github.com/arhodges20/Panoptic-Fibratus.git
+git clone --branch v0.2.0-rc.3 https://github.com/arhodges20/Panoptic-Fibratus.git
 cd Panoptic-Fibratus
 sudo python3 scripts/setup.py
 ```
